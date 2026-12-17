@@ -357,10 +357,42 @@ static void vesper_step_ufw(int tries) {
     }
 }
 
+static bool g_bootstrapped = false;
+
+static void vesper_start_on_main(void) {
+    if (g_bootstrapped) return;
+    g_bootstrapped = true;
+    NSLog(@"[vesper] bootstrap start");
+    vesper_step_show(0);
+}
+
+static void vesper_did_finish_launching(CFNotificationCenterRef center,
+                                         void *observer,
+                                         CFStringRef name,
+                                         const void *object,
+                                         CFDictionaryRef info) {
+    NSLog(@"[vesper] app did finish launching");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(300 * NSEC_PER_MSEC)),
+                   dispatch_get_main_queue(), ^{
+        vesper_start_on_main();
+    });
+}
+
 __attribute__((constructor))
 static void vesper_ctor(void) {
     NSLog(@"[vesper] ctor");
-    dispatch_async(dispatch_get_main_queue(), ^{
-        vesper_step_show(0);
+    CFNotificationCenterAddObserver(CFNotificationCenterGetLocalCenter(),
+                                    NULL,
+                                    vesper_did_finish_launching,
+                                    (CFStringRef)UIApplicationDidFinishLaunchingNotification,
+                                    NULL,
+                                    CFNotificationSuspensionBehaviorDrop);
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (!g_bootstrapped) {
+            NSLog(@"[vesper] fallback bootstrap (no launch notification)");
+            vesper_start_on_main();
+        }
     });
 }
