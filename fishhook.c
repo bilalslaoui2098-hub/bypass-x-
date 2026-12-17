@@ -14,11 +14,11 @@ struct rebind { const char *name; void *replacement; void **replaced; };
 static int make_page_writable(void *addr, size_t len) {
     vm_address_t page = (vm_address_t)addr & ~(vm_page_size - 1);
     vm_size_t map_len = ((vm_address_t)addr + len - page + vm_page_size - 1) & ~(vm_page_size - 1);
-    kern_return_t kr = mach_vm_protect(mach_task_self(),
-                                       (mach_vm_address_t)page,
-                                       (mach_vm_size_t)map_len,
-                                       FALSE,
-                                       VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+    kern_return_t kr = vm_protect(mach_task_self(),
+                                  page,
+                                  map_len,
+                                  FALSE,
+                                  VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
     return (kr == KERN_SUCCESS);
 }
 
