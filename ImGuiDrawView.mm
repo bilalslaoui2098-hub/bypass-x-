@@ -42,7 +42,6 @@ static int style_idx = 0; // 0=Dark, 1=Red, 2=Classic
 #import "Helper/Monostring.h"
 #include "Helper/font.h"
 #include "Helper/data.h"
-#include "ban.cpp"
 ImFont* verdana_smol;
 ImFont* pixel_big = {};
 ImFont* pixel_smol = {};
