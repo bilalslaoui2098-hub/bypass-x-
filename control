@@ -1,0 +1,9 @@
+Package: com.bilal.vesper
+Name: vesper
+Version: 0.0.1
+Architecture: iphoneos-arm64
+Description: vesper bypass
+Maintainer: bilal
+Author: bilal
+Section: Tweaks
+Depends: mobilesubstrate

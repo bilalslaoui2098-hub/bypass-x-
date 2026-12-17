@@ -1,0 +1,40 @@
+name: Build vesper
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos + ldid
+        run: |
+          brew install ldid
+          export THEOS=$HOME/theos
+          git clone --recursive https://github.com/theos/theos.git $THEOS
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          echo "$THEOS/bin" >> $GITHUB_PATH
+
+      - name: Build bypass.a
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=12.0 -isysroot "$SDK" -O2 -c fishhook.c -o fishhook.o
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=12.0 -isysroot "$SDK" -O2 -c sigscan.c -o sigscan.o
+          xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=12.0 -isysroot "$SDK" -O2 -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
+          xcrun ar rcs bypass.a bypass.o fishhook.o sigscan.o
+
+      - name: Build vesper.dylib
+        run: |
+          make package FINALPACKAGE=1
+          find . -name "*.deb" -o -name "*.dylib"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vesper
+          path: |
+            .theos/obj/vesper.dylib
+            packages/*.deb
