@@ -63,10 +63,11 @@ jobs:
           SDK="${{ env.SDK }}"
           AR="${{ env.AR }}"
           FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
+          rm -f bypass.a bypass.o fishhook.o sigscan.o
           clang $FLAGS -c fishhook.c -o fishhook.o
           clang $FLAGS -c sigscan.c -o sigscan.o
           clang++ $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
-          "$AR" rcs bypass.a bypass.o fishhook.o sigscan.o
+          "$AR" --format=darwin rcs bypass.a bypass.o fishhook.o sigscan.o
           ls -la bypass.a
 
       - name: Compile cheat sources
