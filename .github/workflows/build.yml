@@ -14,7 +14,7 @@ jobs:
       - name: Install minimal toolchain
         run: |
           sudo apt-get update
-          # only versioned packages — no meta packages, no clang reinstall
+          # only versioned packages â€” no meta packages, no clang reinstall
           sudo apt-get install -y --no-install-recommends llvm-22 lld-22 || \
             sudo apt-get install -y --no-install-recommends llvm-21 lld-21 || \
             sudo apt-get install -y --no-install-recommends llvm-20 lld-20 || true
@@ -48,12 +48,27 @@ jobs:
           sudo chmod +x /usr/local/bin/ldid || true
           ldid -h || true
 
-      - name: Fetch iOS SDK (sparse — one SDK only)
+      - name: Fetch iOS SDK (newest, sparse)
         run: |
-          SDK_NAME=$(curl -s https://api.github.com/repos/theos/sdks/contents/ \
-            | grep -o 'iPhoneOS[0-9.]*\.sdk' | head -n1)
-          if [ -z "$SDK_NAME" ]; then SDK_NAME="iPhoneOS14.5.sdk"; fi
-          echo "SDK_NAME=$SDK_NAME"
+          echo "== available SDKs in theos/sdks =="
+          LIST=$(curl -s https://api.github.com/repos/theos/sdks/contents/ \
+            | grep -o '"name": *"iPhoneOS[^"]*\.sdk"' \
+            | sed 's/.*"\(iPhoneOS[^"]*\.sdk\)"/\1/' | sort -u)
+          echo "$LIST"
+          SDK_NAME=$(echo "$LIST" | sort -Vr | head -n1)
+          if [ -z "$SDK_NAME" ]; then
+            echo "API failed, falling back to known good SDK"
+            SDK_NAME="iPhoneOS14.5.sdk"
+          fi
+          echo "Picked: $SDK_NAME"
+          VER=$(echo "$SDK_NAME" | sed 's/iPhoneOS\([0-9.]*\)\.sdk/\1/')
+          echo "Version: $VER"
+          # hard fail if somehow an old SDK won
+          if echo "$VER" | awk -F. '{ exit !($1 >= 14) }'; then
+            echo "SDK $VER < 14.0 — aborting (no arm64 tbd)"
+            exit 1
+          fi
+
           rm -rf /tmp/sdks
           git clone --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
           cd /tmp/sdks
@@ -62,6 +77,8 @@ jobs:
           echo "SDK=$SDK"
           echo "SDK=$SDK" >> $GITHUB_ENV
           ls -d "$SDK"
+          echo "== sanity: Foundation.tbd targets =="
+          grep -A3 "targets:" "$SDK/System/Library/Frameworks/Foundation.framework/Foundation.tbd" | head -n6 || true
 
       - name: Build bypass.a
         run: |
