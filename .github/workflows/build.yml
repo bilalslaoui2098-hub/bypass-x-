@@ -11,81 +11,82 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install deps + ldid (Linux)
+      - name: Install minimal toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y git make clang clang++ llvm lld \
-            libplist-dev libssl-dev libxml2-dev zlib1g-dev dpkg fakeroot unzip curl
-          ARCH=$(uname -m)
-          if [ "$ARCH" = "x86_64" ]; then ASSET="ldid_linux_x86_64"; else ASSET="ldid_linux_arm64"; fi
-          URL=$(curl -s https://api.github.com/repos/ProcursusTeam/ldid/releases/latest \
-            | grep browser_download_url | grep "$ASSET" | cut -d '"' -f 4 | head -n1)
-          if [ -z "$URL" ]; then
-            URL="https://github.com/ProcursusTeam/ldid/releases/latest/download/$ASSET"
+          # only versioned packages — no meta packages, no clang reinstall
+          sudo apt-get install -y --no-install-recommends llvm-22 lld-22 || \
+            sudo apt-get install -y --no-install-recommends llvm-21 lld-21 || \
+            sudo apt-get install -y --no-install-recommends llvm-20 lld-20 || true
+
+          # locate tools
+          echo "== tools =="
+          clang --version || true
+          clang++ --version || true
+          AR=$(find /usr/lib/llvm-* /usr/bin -name 'llvm-ar*' -type f 2>/dev/null | head -n1)
+          [ -z "$AR" ] && AR=$(command -v ar)
+          echo "AR=$AR"
+          echo "AR=$AR" >> $GITHUB_ENV
+
+          LD64=$(find /usr/lib/llvm-* /usr/bin -name 'ld64.lld*' -type f 2>/dev/null | head -n1)
+          echo "LD64=$LD64"
+          if [ -n "$LD64" ]; then
+            sudo ln -sf "$LD64" /usr/local/bin/ld64.lld
+            echo "LD64=$LD64" >> $GITHUB_ENV
           fi
-          echo "ldid <- $URL"
-          sudo curl -L "$URL" -o /usr/local/bin/ldid
-          sudo chmod +x /usr/local/bin/ldid
+
+          # ldid from Procursus
+          LDID_URL=$(curl -s https://api.github.com/repos/ProcursusTeam/ldid/releases/latest \
+            | grep browser_download_url \
+            | grep -E 'linux.*(x86_64|amd64)' \
+            | cut -d '"' -f4 | head -n1)
+          if [ -z "$LDID_URL" ]; then
+            LDID_URL="https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64"
+          fi
+          echo "ldid <- $LDID_URL"
+          sudo curl -L "$LDID_URL" -o /usr/local/bin/ldid || true
+          sudo chmod +x /usr/local/bin/ldid || true
           ldid -h || true
 
-      - name: Install Theos (non-interactive)
+      - name: Fetch iOS SDK (sparse — one SDK only)
         run: |
-          export THEOS=$HOME/theos
-          git clone --recursive https://github.com/theos/theos.git $THEOS
-          echo "THEOS=$THEOS" >> $GITHUB_ENV
-          echo "$THEOS/bin" >> $GITHUB_PATH
-          printf 'n\ny\ny\ny\ny\n' | $THEOS/bin/install-theos || true
-          TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
-          if [ -n "$TC_BIN" ]; then
-            echo "$TC_BIN" >> $GITHUB_PATH
-            echo "TC_BIN=$TC_BIN" >> $GITHUB_ENV
-          fi
-          if [ -z "$(ls -A $THEOS/sdks 2>/dev/null)" ]; then
-            mkdir -p $THEOS/sdks
-            git clone --depth 1 --recursive https://github.com/theos/sdks.git /tmp/theos-sdks || true
-            cp -R /tmp/theos-sdks/*.sdk $THEOS/sdks/ 2>/dev/null || true
-          fi
-          ls -la $THEOS/sdks || true
+          SDK_NAME=$(curl -s https://api.github.com/repos/theos/sdks/contents/ \
+            | grep -o 'iPhoneOS[0-9.]*\.sdk' | head -n1)
+          if [ -z "$SDK_NAME" ]; then SDK_NAME="iPhoneOS14.5.sdk"; fi
+          echo "SDK_NAME=$SDK_NAME"
+          rm -rf /tmp/sdks
+          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
+          cd /tmp/sdks
+          git sparse-checkout set "$SDK_NAME"
+          SDK="/tmp/sdks/$SDK_NAME"
+          echo "SDK=$SDK"
+          echo "SDK=$SDK" >> $GITHUB_ENV
+          ls -d "$SDK"
 
       - name: Build bypass.a
         run: |
-          SDK=$(ls -d $THEOS/sdks/iPhoneOS*.sdk | head -n1)
-          if [ -z "$SDK" ]; then echo "no SDK found"; exit 1; fi
-          TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
-          CC="${TC_BIN:+$TC_BIN/}clang"
-          CXX="${TC_BIN:+$TC_BIN/}clang++"
-          AR="${TC_BIN:+$TC_BIN/}ar"
-          if [ ! -x "$CC" ]; then CC=clang; CXX=clang++; AR=llvm-ar; fi
-          echo "SDK=$SDK"
-          echo "CC=$CC  AR=$AR"
-          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks"
-          "$CC"  $FLAGS -c fishhook.c -o fishhook.o
-          "$CC"  $FLAGS -c sigscan.c  -o sigscan.o
-          "$CXX" $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
+          SDK="${{ env.SDK }}"
+          AR="${{ env.AR }}"
+          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
+          clang  $FLAGS -c fishhook.c -o fishhook.o
+          clang  $FLAGS -c sigscan.c  -o sigscan.o
+          clang++ $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
           "$AR" rcs bypass.a bypass.o fishhook.o sigscan.o
           ls -la bypass.a
           file bypass.a
 
-      - name: Build vesper.dylib (direct clang)
+      - name: Build vesper.dylib
         run: |
-          SDK=$(ls -d $THEOS/sdks/iPhoneOS*.sdk | head -n1)
-          TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
-          CXX="${TC_BIN:+$TC_BIN/}clang++"
-          if [ ! -x "$CXX" ]; then CXX=clang++; fi
-          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks"
-          "$CXX" $FLAGS -dynamiclib -o vesper.dylib \
+          SDK="${{ env.SDK }}"
+          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -L$SDK/usr/lib -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
+          clang++ $FLAGS -dynamiclib -o vesper.dylib \
             bypass.o fishhook.o sigscan.o \
             -framework Foundation -framework UIKit \
-            -Wl,-undefined,dynamic_lookup
+            -Wl,-undefined,dynamic_lookup \
+            -fuse-ld=lld
           ls -la vesper.dylib
           file vesper.dylib
           ldid -S vesper.dylib || true
-
-      - name: Build Theos package (best effort)
-        continue-on-error: true
-        run: |
-          make package FINALPACKAGE=1 || true
-          find . -name "*.deb" -o -name "*.dylib"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -93,5 +94,3 @@ jobs:
           path: |
             bypass.a
             vesper.dylib
-            .theos/obj/**/vesper.dylib
-            packages/*.deb
