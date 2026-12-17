@@ -20,10 +20,6 @@ jobs:
             sudo apt-get install -y --no-install-recommends llvm-21 lld-21 || \
             sudo apt-get install -y --no-install-recommends llvm-20 lld-20 || true
 
-          echo "== clang =="
-          clang --version || true
-          clang++ --version || true
-
           AR=$(find /usr/lib/llvm-* /usr/bin -name 'llvm-ar*' -type f 2>/dev/null | head -n1)
           if [ -z "$AR" ]; then AR=$(command -v ar); fi
           echo "AR=$AR" >> $GITHUB_ENV
@@ -40,30 +36,18 @@ jobs:
           if [ -z "$LDID_URL" ]; then
             LDID_URL="https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64"
           fi
-          echo "ldid <- $LDID_URL"
           sudo curl -L "$LDID_URL" -o /usr/local/bin/ldid || true
           sudo chmod +x /usr/local/bin/ldid || true
-          ldid -h || true
 
-      - name: Fetch iOS SDK (newest, sparse)
+      - name: Fetch iOS SDK
         shell: bash
         run: |
           set -e
           LIST=$(curl -s https://api.github.com/repos/theos/sdks/contents/ \
             | grep -o 'iPhoneOS[0-9.]*\.sdk' | sort -u)
-          echo "Available SDKs:"
-          echo "$LIST"
           SDK_NAME=$(echo "$LIST" | sort -Vr | head -n1)
-          if [ -z "$SDK_NAME" ]; then
-            SDK_NAME="iPhoneOS16.5.sdk"
-          fi
+          if [ -z "$SDK_NAME" ]; then SDK_NAME="iPhoneOS16.5.sdk"; fi
           echo "Picked: $SDK_NAME"
-          VER=$(echo "$SDK_NAME" | sed 's/iPhoneOS\([0-9.]*\)\.sdk/\1/')
-          MAJOR=$(echo "$VER" | cut -d. -f1)
-          if [ "$MAJOR" -lt 12 ]; then
-            echo "SDK $VER < 12.0 — aborting"
-            exit 1
-          fi
 
           rm -rf /tmp/sdks
           git clone --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
@@ -71,10 +55,8 @@ jobs:
           git sparse-checkout set "$SDK_NAME"
           SDK="/tmp/sdks/$SDK_NAME"
           echo "SDK=$SDK" >> $GITHUB_ENV
-          ls -d "$SDK"
-          grep -A3 "targets:" "$SDK/System/Library/Frameworks/Foundation.framework/Foundation.tbd" | head -n6 || true
 
-      - name: Build bypass.a
+      - name: Compile bypass layer
         shell: bash
         run: |
           set -e
@@ -86,22 +68,71 @@ jobs:
           clang++ $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
           "$AR" rcs bypass.a bypass.o fishhook.o sigscan.o
           ls -la bypass.a
-          file bypass.a
 
-      - name: Build vesper.dylib
+      - name: Compile cheat sources
         shell: bash
         run: |
           set -e
           SDK="${{ env.SDK }}"
-          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -L$SDK/usr/lib -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
-          clang++ $FLAGS -dynamiclib -o vesper.dylib \
-            bypass.o fishhook.o sigscan.o \
-            -framework Foundation -framework UIKit \
-            -Wl,-undefined,dynamic_lookup \
-            -fuse-ld=lld
+          CF="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -I. -IHelper -IEsp -Ihook -IIMGUI -Ifmt -Ioxorany -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable -Wno-incompatible-pointer-types -Wno-nullability-completeness -Wno-objc-method-access -Wno-format -Wno-write-strings"
+          CXXF="$CF -std=c++17"
+          OBJCF="$CF -fobjc-arc -fobjc-runtime=ios-12.0"
+          OBJCXXF="$CXXF -fobjc-arc -fobjc-runtime=ios-12.0"
+
+          mkdir -p objs
+          found=0
+
+          echo "== C files =="
+          for f in $(find . -name "*.c" ! -path "./.git/*" ! -path "./objs/*" ! -path "./bypass_src/*" ! -name "fishhook.c" ! -name "sigscan.c"); do
+            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
+            echo "cc $f"
+            clang $CF -c "$f" -o "$out" || { echo "FAIL $f"; exit 1; }
+            found=$((found+1))
+          done
+
+          echo "== C++ files =="
+          for f in $(find . -name "*.cpp" ! -path "./.git/*" ! -path "./objs/*" ! -path "./bypass_src/*"); do
+            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
+            echo "cxx $f"
+            clang++ $CXXF -c "$f" -o "$out" || { echo "FAIL $f"; exit 1; }
+            found=$((found+1))
+          done
+
+          echo "== ObjC files =="
+          for f in $(find . -name "*.m" ! -path "./.git/*" ! -path "./objs/*" ! -path "./bypass_src/*"); do
+            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
+            echo "objc $f"
+            clang $OBJCF -c "$f" -o "$out" || { echo "FAIL $f"; exit 1; }
+            found=$((found+1))
+          done
+
+          echo "== ObjC++ files =="
+          for f in $(find . -name "*.mm" ! -path "./.git/*" ! -path "./objs/*" ! -path "./bypass_src/*" ! -name "bypass.mm"); do
+            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
+            echo "objcxx $f"
+            clang++ $OBJCXXF -c "$f" -o "$out" || { echo "FAIL $f"; exit 1; }
+            found=$((found+1))
+          done
+
+          echo "Compiled $found files"
+
+      - name: Link vesper.dylib
+        shell: bash
+        run: |
+          set -e
+          SDK="${{ env.SDK }}"
+          LDFLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -L$SDK/usr/lib -dynamiclib -fuse-ld=lld -Wl,-undefined,dynamic_lookup"
+          FRAMEWORKS="-framework Foundation -framework UIKit -framework Metal -framework MetalKit -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security"
+
+          echo "== linking =="
+          clang++ $LDFLAGS -o vesper.dylib objs/*.o bypass.o fishhook.o sigscan.o $FRAMEWORKS
+
+          echo "== remaining undefined symbols (first 40) =="
+          nm -u vesper.dylib 2>/dev/null | head -40 || true
+
+          ldid -S vesper.dylib
           ls -la vesper.dylib
           file vesper.dylib
-          ldid -S vesper.dylib || true
 
       - uses: actions/upload-artifact@v4
         with:
