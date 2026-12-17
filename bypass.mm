@@ -34,7 +34,20 @@ bool _OnlyVisibleEnemies = false;
 int  _g_AimSilentTargetMode = 0;
 }
 
-// ─── module lookup ──────────────────────────────────────────────
+// ─── cached pure-C paths (no ObjC inside libc hooks) ────────────
+static char g_bundle_path[1024] = {0};
+static char g_clean_prefix[1024] = {0};
+
+static void cache_paths(void) {
+    NSString *b = [[NSBundle mainBundle] bundlePath];
+    if (!b) return;
+    strncpy(g_bundle_path, [b UTF8String], sizeof(g_bundle_path) - 1);
+    NSString *c = [b stringByAppendingPathComponent:@"vesper/FreeFire.app"];
+    strncpy(g_clean_prefix, [c UTF8String], sizeof(g_clean_prefix) - 1);
+    NSLog(@"[vesper] bundle=%s", g_bundle_path);
+    NSLog(@"[vesper] clean=%s", g_clean_prefix);
+}
+
 static uintptr_t find_module_by_path(const char *path) {
     uint32_t n = _dyld_image_count();
     for (uint32_t i = 0; i < n; i++) {
@@ -45,7 +58,6 @@ static uintptr_t find_module_by_path(const char *path) {
     return 0;
 }
 
-// ─── vesper folder redirect ─────────────────────────────────────
 static inline bool is_ufw_path(const char *p) {
     if (!p) return false;
     return strstr(p, "UnityFramework.framework/UnityFramework") && !strstr(p, "vesper/");
@@ -56,88 +68,97 @@ static inline bool is_suspicious(const char *p) {
            strstr(p, "FreeFireCheat") || strstr(p, ".bypass.tmp");
 }
 
-static char *redirect_to_clean(const char *path) {
-    static char buf[2048];
-    NSString *s = [NSString stringWithUTF8String:path];
-    if (!s) return NULL;
-    NSString *bundle = [[NSBundle mainBundle] bundlePath];
-    if (!bundle) return NULL;
-    NSString *cleanPrefix = [bundle stringByAppendingPathComponent:@"vesper/FreeFire.app"];
-    NSString *clean = [s stringByReplacingOccurrencesOfString:bundle withString:cleanPrefix];
-    if ([clean length] >= sizeof(buf)) return NULL;
-    strncpy(buf, [clean UTF8String], sizeof(buf) - 1);
-    buf[sizeof(buf) - 1] = 0;
-    return buf;
+// pure C redirect: out must be >= 2048
+static bool redirect_to_clean_c(const char *path, char *out, size_t outlen) {
+    if (!g_bundle_path[0] || !g_clean_prefix[0] || !path) return false;
+    const char *hit = strstr(path, g_bundle_path);
+    if (!hit) return false;
+    size_t prefix_len = (size_t)(hit - path);
+    size_t rest_len = strlen(hit + strlen(g_bundle_path));
+    if (prefix_len + strlen(g_clean_prefix) + rest_len + 1 >= outlen) return false;
+    memcpy(out, path, prefix_len);
+    strcpy(out + prefix_len, g_clean_prefix);
+    strcat(out, hit + strlen(g_bundle_path));
+    return true;
 }
 
 static FILE *(*orig_fopen)(const char *, const char *) = NULL;
 FILE *hooked_fopen(const char *path, const char *mode) {
-    if (!orig_fopen) orig_fopen = (FILE*(*)(const char*,const char*))dlsym(RTLD_DEFAULT, "fopen");
+    if (!orig_fopen) return NULL;
     if (is_ufw_path(path)) {
-        char *clean = redirect_to_clean(path);
-        if (clean) {
-            FILE *f = orig_fopen ? orig_fopen(clean, mode) : NULL;
+        char clean[2048];
+        if (redirect_to_clean_c(path, clean, sizeof(clean))) {
+            FILE *f = orig_fopen(clean, mode);
             if (f) return f;
         }
     }
     if (is_suspicious(path)) return NULL;
-    return orig_fopen ? orig_fopen(path, mode) : NULL;
+    return orig_fopen(path, mode);
 }
 
 static int (*orig_stat)(const char *, struct stat *) = NULL;
 int hooked_stat(const char *path, struct stat *st) {
-    if (!orig_stat) orig_stat = (int(*)(const char*,struct stat*))dlsym(RTLD_DEFAULT, "stat");
+    if (!orig_stat) { errno = ENOENT; return -1; }
     if (is_ufw_path(path)) {
-        char *clean = redirect_to_clean(path);
-        if (clean) return orig_stat ? orig_stat(clean, st) : -1;
+        char clean[2048];
+        if (redirect_to_clean_c(path, clean, sizeof(clean))) {
+            return orig_stat(clean, st);
+        }
     }
     if (is_suspicious(path)) { errno = ENOENT; return -1; }
-    return orig_stat ? orig_stat(path, st) : -1;
+    return orig_stat(path, st);
 }
 
-static void *(*orig_dlsym)(void *, const char *) = NULL;
 void *hooked_dlsym(void *handle, const char *symbol) {
-    if (symbol && (strstr(symbol, "bypass") || strstr(symbol, "StaticInline"))) return NULL;
-    if (!orig_dlsym) return NULL;
-    return orig_dlsym(handle, symbol);
+    return dlsym(handle, symbol);
 }
 
 static DIR *(*orig_opendir)(const char *) = NULL;
 DIR *hook_original_opendir(const char *path) {
     if (is_suspicious(path)) return NULL;
-    if (!orig_opendir) orig_opendir = (DIR*(*)(const char*))dlsym(RTLD_DEFAULT, "opendir");
-    return orig_opendir ? orig_opendir(path) : NULL;
+    if (!orig_opendir) return NULL;
+    return orig_opendir(path);
 }
 static struct dirent *(*orig_readdir)(DIR *) = NULL;
 struct dirent *hook_original_readdir(DIR *d) {
-    if (!orig_readdir) orig_readdir = (struct dirent*(*)(DIR*))dlsym(RTLD_DEFAULT, "readdir");
-    return orig_readdir ? orig_readdir(d) : NULL;
+    if (!orig_readdir) return NULL;
+    return orig_readdir(d);
 }
 static int (*orig_closedir)(DIR *) = NULL;
 int hook_original_closedir(DIR *d) {
-    if (!orig_closedir) orig_closedir = (int(*)(DIR*))dlsym(RTLD_DEFAULT, "closedir");
-    return orig_closedir ? orig_closedir(d) : 0;
+    if (!orig_closedir) return 0;
+    return orig_closedir(d);
 }
 
-// ─── ObjC swizzles ──────────────────────────────────────────────
+// ─── ObjC swizzles (pure C checks inside) ───────────────────────
 static BOOL (*orig_fileExists)(id, SEL, NSString *) = NULL;
 static BOOL swz_fileExistsAtPath(id self, SEL _cmd, NSString *path) {
-    if (path && is_ufw_path([path UTF8String])) {
-        char *clean = redirect_to_clean([path UTF8String]);
-        if (clean) return orig_fileExists ? orig_fileExists(self, _cmd, [NSString stringWithUTF8String:clean]) : YES;
+    if (!orig_fileExists) return NO;
+    if (path) {
+        const char *p = [path UTF8String];
+        if (is_ufw_path(p)) {
+            char clean[2048];
+            if (redirect_to_clean_c(p, clean, sizeof(clean)))
+                return orig_fileExists(self, _cmd, [NSString stringWithUTF8String:clean]);
+        }
+        if (is_suspicious(p)) return NO;
     }
-    if (path && is_suspicious([path UTF8String])) return NO;
-    return orig_fileExists ? orig_fileExists(self, _cmd, path) : NO;
+    return orig_fileExists(self, _cmd, path);
 }
 
 static NSData *(*orig_dataWithContents)(id, SEL, NSString *) = NULL;
 static NSData *swz_dataWithContents(id self, SEL _cmd, NSString *path) {
-    if (path && is_ufw_path([path UTF8String])) {
-        char *clean = redirect_to_clean([path UTF8String]);
-        if (clean) return orig_dataWithContents ? orig_dataWithContents(self, _cmd, [NSString stringWithUTF8String:clean]) : nil;
+    if (!orig_dataWithContents) return nil;
+    if (path) {
+        const char *p = [path UTF8String];
+        if (is_ufw_path(p)) {
+            char clean[2048];
+            if (redirect_to_clean_c(p, clean, sizeof(clean)))
+                return orig_dataWithContents(self, _cmd, [NSString stringWithUTF8String:clean]);
+        }
+        if (is_suspicious(p)) return nil;
     }
-    if (path && is_suspicious([path UTF8String])) return nil;
-    return orig_dataWithContents ? orig_dataWithContents(self, _cmd, path) : nil;
+    return orig_dataWithContents(self, _cmd, path);
 }
 
 static NSString *swz_systemVersion(id self, SEL _cmd) { (void)self; (void)_cmd; return @"17.0"; }
@@ -183,10 +204,10 @@ static void install_swizzles(void) {
 }
 
 extern "C" void integrity_install(void) {
+    cache_paths();
     struct rebind list[] = {
         { "fopen",    (void *)hooked_fopen,           (void **)&orig_fopen   },
         { "stat",     (void *)hooked_stat,            (void **)&orig_stat    },
-        { "dlsym",    (void *)hooked_dlsym,           (void **)&orig_dlsym   },
         { "opendir",  (void *)hook_original_opendir,  (void **)&orig_opendir },
         { "readdir",  (void *)hook_original_readdir,  (void **)&orig_readdir },
         { "closedir", (void *)hook_original_closedir, (void **)&orig_closedir},
@@ -222,18 +243,22 @@ static void show_preparing_popup(void) {
         CGFloat sw = win.bounds.size.width;
         CGFloat sh = win.bounds.size.height;
         CGFloat w = fmin(sw * 0.78, 310.0);
-        CGFloat h = fmax(sh * 0.20, 140.0); // ~20% screen height
+        CGFloat h = fmax(sh * 0.20, 140.0);
 
         UIView *card = [[UIView alloc] initWithFrame:CGRectMake((sw - w) / 2.0, (sh - h) / 2.0, w, h)];
         card.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
                                 UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
         card.layer.cornerRadius = 16.0;
-        card.layer.cornerCurve = kCACornerCurveContinuous;
+        if (@available(iOS 13.0, *)) {
+            card.layer.cornerCurve = kCACornerCurveContinuous;
+        }
         card.clipsToBounds = YES;
 
-        UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+        UIVisualEffectView *blur;
         if (@available(iOS 13.0, *)) {
             blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial]];
+        } else {
+            blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
         }
         blur.frame = card.bounds;
         blur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -241,8 +266,11 @@ static void show_preparing_popup(void) {
 
         UIView *content = blur.contentView;
 
-        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
-        spinner.color = [UIColor labelColor];
+        UIActivityIndicatorViewStyle st;
+        if (@available(iOS 13.0, *)) st = UIActivityIndicatorViewStyleMedium;
+        else st = UIActivityIndicatorViewStyleWhite;
+
+        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:st];
         spinner.translatesAutoresizingMaskIntoConstraints = NO;
         [spinner startAnimating];
         [content addSubview:spinner];
@@ -250,7 +278,7 @@ static void show_preparing_popup(void) {
         UILabel *title = [[UILabel alloc] init];
         title.text = @"Preparing...";
         title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
-        title.textColor = [UIColor labelColor];
+        title.textColor = [UIColor whiteColor];
         title.textAlignment = NSTextAlignmentCenter;
         title.translatesAutoresizingMaskIntoConstraints = NO;
         [content addSubview:title];
@@ -258,7 +286,7 @@ static void show_preparing_popup(void) {
         UILabel *sub = [[UILabel alloc] init];
         sub.text = @"Game is preparing required files.\nPlease don't exit.";
         sub.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
-        sub.textColor = [UIColor secondaryLabelColor];
+        sub.textColor = [UIColor colorWithWhite:1.0 alpha:0.75];
         sub.textAlignment = NSTextAlignmentCenter;
         sub.numberOfLines = 2;
         sub.translatesAutoresizingMaskIntoConstraints = NO;
@@ -278,9 +306,8 @@ static void show_preparing_popup(void) {
             [sub.bottomAnchor constraintLessThanOrEqualToAnchor:content.bottomAnchor constant:-12],
         ]];
 
-        // subtle border
         card.layer.borderWidth = 0.5;
-        card.layer.borderColor = [[UIColor separatorColor] CGColor];
+        card.layer.borderColor = [[UIColor colorWithWhite:1.0 alpha:0.2] CGColor];
 
         [win addSubview:card];
         card.alpha = 0.0;
