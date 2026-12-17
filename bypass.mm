@@ -250,7 +250,7 @@ static void show_preparing_popup(void) {
 
     UIActivityIndicatorViewStyle st;
     if (@available(iOS 13.0, *)) st = UIActivityIndicatorViewStyleMedium;
-    else st = UIActivityIndicatorViewStyleWhite;
+    else st = UIActivityIndicatorViewStyleGray;
 
     UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:st];
     spinner.translatesAutoresizingMaskIntoConstraints = NO;
@@ -315,15 +315,15 @@ static bool ui_is_up_main(void) {
             UIWindowScene *ws = (UIWindowScene *)s;
             for (UIWindow *w in ws.windows) if (w.isKeyWindow) return true;
         }
-        return false;
     }
-    return app.windows.firstObject != nil;
+    NSArray *wins = app.windows;
+    return wins.count > 0 && wins.firstObject != nil;
 }
 
 static void vesper_step_ufw(int tries);
 
 static void vesper_step_show(int attempts) {
-    if (attempts > 300) { NSLog(@"[vesper] ui never ready (attempts=%d)", attempts); return; }
+    if (attempts > 300) { NSLog(@"[vesper] ui never ready after %d attempts", attempts); return; }
     bool up = false;
     @try { up = ui_is_up_main(); } @catch (id e) { up = false; }
     if (!up) {
