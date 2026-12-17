@@ -50,8 +50,12 @@ UIView* hideRecordView;
 static void didFinishLaunching(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info)
 {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        extraInfo = [MenuLoad new];
-        [extraInfo initTapGes];
+        @try {
+            extraInfo = [MenuLoad new];
+            [extraInfo initTapGes];
+        } @catch (NSException *e) {
+            NSLog(@"[vesper] initTapGes exception: %@ | %@", e.name, e.reason);
+        }
     });
 }
 
@@ -62,7 +66,7 @@ __attribute__((constructor)) static void initialize()
 
 -(void)initTapGes
 {
-    UIView* mainView = [UIApplication sharedApplication].windows[0].rootViewController.view;
+    NSArray *__ws = [[UIApplication sharedApplication] windows]; UIView *mainView = (__ws.count && [__ws[0] rootViewController]) ? [__ws[0] rootViewController].view : nil;
 
     hideRecordTextfield = [[UITextField alloc] init];
     hideRecordView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, UIScreen.mainScreen.bounds.size.width, UIScreen.mainScreen.bounds.size.height)];
@@ -80,7 +84,7 @@ __attribute__((constructor)) static void initialize()
         hideRecordView = nil;
     }
 
-    [[UIApplication sharedApplication].keyWindow addSubview:hideRecordView];
+    { UIWindow *kw = [UIApplication sharedApplication].keyWindow; if (kw && hideRecordView) [kw addSubview:hideRecordView]; else NSLog(@"[vesper] skip keyWindow addSubview (kw=%@ hr=%@)", kw, hideRecordView); }
 
     if (!_vna) {
         ImGuiDrawView *vc = [[ImGuiDrawView alloc] init];
@@ -91,7 +95,7 @@ __attribute__((constructor)) static void initialize()
     [hideRecordView addSubview:_vna.view];
 
     menuTouchView = [[MenuInteraction alloc] initWithFrame:mainView.frame];
-    [[UIApplication sharedApplication].windows[0].rootViewController.view addSubview:menuTouchView];
+    { NSArray *ws2 = [[UIApplication sharedApplication] windows]; if (ws2.count && [ws2[0] rootViewController] && [ws2[0] rootViewController].view) [[ws2[0] rootViewController].view addSubview:menuTouchView]; else NSLog(@"[vesper] skip menuTouchView add"); }
 
     NSData* data = [[NSData alloc] initWithBase64EncodedString:menuIcon options:0];
     UIImage* menuIconImage = [UIImage imageWithData:data];
