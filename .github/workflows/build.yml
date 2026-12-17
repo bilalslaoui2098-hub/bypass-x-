@@ -62,7 +62,7 @@ jobs:
           set -e
           SDK="${{ env.SDK }}"
           AR="${{ env.AR }}"
-          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
+          FLAGS="-target arm64-apple-ios12.0 -stdlib=libc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
           rm -f bypass.a bypass.o fishhook.o sigscan.o
           clang $FLAGS -c fishhook.c -o fishhook.o
           clang $FLAGS -c sigscan.c -o sigscan.o
@@ -75,7 +75,8 @@ jobs:
         run: |
           set -e
           SDK="${{ env.SDK }}"
-          CF="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -I. -IHelper -IEsp -Ihook -IIMGUI -Ifmt -Ioxorany -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable -Wno-incompatible-pointer-types -Wno-nullability-completeness -Wno-objc-method-access -Wno-format -Wno-write-strings"
+          rm -f IMGUI/initializer_list
+          CF="-target arm64-apple-ios12.0 -stdlib=libc++ -nostdinc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -isystem $SDK/usr/include/c++/v1 -isystem $SDK/usr/include -IHelper -IEsp -Ihook -Ifmt -Ioxorany -idirafter IMGUI -idirafter . -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable -Wno-incompatible-pointer-types -Wno-nullability-completeness -Wno-objc-method-access -Wno-format -Wno-write-strings"
           CXXF="$CF -std=c++17"
           OBJCF="$CF -fobjc-arc -fobjc-runtime=ios-12.0"
           OBJCXXF="$CXXF -fobjc-arc -fobjc-runtime=ios-12.0"
@@ -122,7 +123,7 @@ jobs:
         run: |
           set -e
           SDK="${{ env.SDK }}"
-          LDFLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -L$SDK/usr/lib -dynamiclib -fuse-ld=lld -Wl,-undefined,dynamic_lookup"
+          LDFLAGS="-target arm64-apple-ios12.0 -stdlib=libc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -L$SDK/usr/lib -dynamiclib -fuse-ld=lld -Wl,-undefined,dynamic_lookup"
           FRAMEWORKS="-framework Foundation -framework UIKit -framework Metal -framework MetalKit -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security"
 
           echo "== linking =="
