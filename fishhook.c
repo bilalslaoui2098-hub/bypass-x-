@@ -5,9 +5,22 @@
 #include <mach-o/dyld.h>
 #include <mach-o/nlist.h>
 #include <mach-o/loader.h>
+#include <mach/mach.h>
+#include <mach/vm_map.h>
 #include <stdint.h>
 
 struct rebind { const char *name; void *replacement; void **replaced; };
+
+static int make_page_writable(void *addr, size_t len) {
+    vm_address_t page = (vm_address_t)addr & ~(vm_page_size - 1);
+    vm_size_t map_len = ((vm_address_t)addr + len - page + vm_page_size - 1) & ~(vm_page_size - 1);
+    kern_return_t kr = mach_vm_protect(mach_task_self(),
+                                       (mach_vm_address_t)page,
+                                       (mach_vm_size_t)map_len,
+                                       FALSE,
+                                       VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+    return (kr == KERN_SUCCESS);
+}
 
 static int fishhook_rebind(struct rebind *r, int n) {
     uint32_t nimg = _dyld_image_count();
@@ -15,7 +28,8 @@ static int fishhook_rebind(struct rebind *r, int n) {
         const char *name = _dyld_get_image_name(img);
         if (!name || !strstr(name, "UnityFramework")) continue;
         struct mach_header_64 *mh = (struct mach_header_64 *)_dyld_get_image_header(img);
-        uintptr_t slide = _dyld_get_image_vmaddr_slide(img);
+        if (!mh) continue;
+
         struct symtab_command *symtab = NULL;
         struct dysymtab_command *dysym = NULL;
         struct load_command *lc = (struct load_command *)(mh + 1);
@@ -25,8 +39,11 @@ static int fishhook_rebind(struct rebind *r, int n) {
             lc = (struct load_command *)((uintptr_t)lc + lc->cmdsize);
         }
         if (!symtab || !dysym) continue;
-        struct nlist_64 *nl = (struct nlist_64 *)((uintptr_t)mh + slide + symtab->symoff);
-        char *str = (char *)((uintptr_t)mh + slide + symtab->stroff);
+
+        // mh is ALREADY slid - do NOT add slide again
+        struct nlist_64 *nl = (struct nlist_64 *)((uintptr_t)mh + symtab->symoff);
+        char *str = (char *)((uintptr_t)mh + symtab->stroff);
+        uint32_t *indirects = (uint32_t *)((uintptr_t)mh + dysym->indirectsymoff);
 
         struct load_command *lc2 = (struct load_command *)(mh + 1);
         for (uint32_t k = 0; k < mh->ncmds; k++) {
@@ -36,9 +53,10 @@ static int fishhook_rebind(struct rebind *r, int n) {
                     struct section_64 *sec = (struct section_64 *)(seg + 1);
                     for (uint32_t s = 0; s < seg->nsects; s++) {
                         if (sec->flags & (S_LAZY_SYMBOL_POINTERS | S_NON_LAZY_SYMBOL_POINTERS)) {
-                            void **ptrs = (void **)((uintptr_t)mh + slide + sec->addr);
-                            uint32_t *indirects = (uint32_t *)((uintptr_t)mh + slide + dysym->indirectsymoff);
-                            for (uint32_t p = 0; p < sec->size / sizeof(void *); p++) {
+                            void **ptrs = (void **)((uintptr_t)mh + sec->addr);
+                            size_t ptrs_size = sec->size;
+                            make_page_writable(ptrs, ptrs_size);
+                            for (uint32_t p = 0; p < ptrs_size / sizeof(void *); p++) {
                                 uint32_t idx = indirects[sec->reserved1 + p];
                                 if (idx == 0 || idx >= symtab->nsyms) continue;
                                 struct nlist_64 *e = &nl[idx];
