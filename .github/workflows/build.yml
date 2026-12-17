@@ -11,42 +11,80 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install deps + Theos (Linux)
+      - name: Install deps + ldid (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y git make clang clang++ llvm lld ldid \
-            libplist-dev libssl-dev libxml2-dev libz-dev dpkg fakeroot unzip
+          sudo apt-get install -y git make clang clang++ llvm lld \
+            libplist-dev libssl-dev libxml2-dev zlib1g-dev dpkg fakeroot unzip curl
+          ARCH=$(uname -m)
+          if [ "$ARCH" = "x86_64" ]; then ASSET="ldid_linux_x86_64"; else ASSET="ldid_linux_arm64"; fi
+          URL=$(curl -s https://api.github.com/repos/ProcursusTeam/ldid/releases/latest \
+            | grep browser_download_url | grep "$ASSET" | cut -d '"' -f 4 | head -n1)
+          if [ -z "$URL" ]; then
+            URL="https://github.com/ProcursusTeam/ldid/releases/latest/download/$ASSET"
+          fi
+          echo "ldid <- $URL"
+          sudo curl -L "$URL" -o /usr/local/bin/ldid
+          sudo chmod +x /usr/local/bin/ldid
+          ldid -h || true
+
+      - name: Install Theos (non-interactive)
+        run: |
           export THEOS=$HOME/theos
           git clone --recursive https://github.com/theos/theos.git $THEOS
           echo "THEOS=$THEOS" >> $GITHUB_ENV
           echo "$THEOS/bin" >> $GITHUB_PATH
-          printf 'y\ny\ny\n' | $THEOS/bin/install-theos || true
+          printf 'n\ny\ny\ny\ny\n' | $THEOS/bin/install-theos || true
           TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
-          if [ -n "$TC_BIN" ]; then echo "$TC_BIN" >> $GITHUB_PATH; echo "TC_BIN=$TC_BIN" >> $GITHUB_ENV; fi
+          if [ -n "$TC_BIN" ]; then
+            echo "$TC_BIN" >> $GITHUB_PATH
+            echo "TC_BIN=$TC_BIN" >> $GITHUB_ENV
+          fi
+          if [ -z "$(ls -A $THEOS/sdks 2>/dev/null)" ]; then
+            mkdir -p $THEOS/sdks
+            git clone --depth 1 --recursive https://github.com/theos/sdks.git /tmp/theos-sdks || true
+            cp -R /tmp/theos-sdks/*.sdk $THEOS/sdks/ 2>/dev/null || true
+          fi
+          ls -la $THEOS/sdks || true
 
       - name: Build bypass.a
         run: |
           SDK=$(ls -d $THEOS/sdks/iPhoneOS*.sdk | head -n1)
+          if [ -z "$SDK" ]; then echo "no SDK found"; exit 1; fi
           TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
-          CC="$TC_BIN/clang"
-          CXX="$TC_BIN/clang++"
-          AR="$TC_BIN/ar"
-          [ -x "$CC" ]  || CC=clang
-          [ -x "$CXX" ] || CXX=clang++
-          [ -x "$AR" ]  || AR=llvm-ar
+          CC="${TC_BIN:+$TC_BIN/}clang"
+          CXX="${TC_BIN:+$TC_BIN/}clang++"
+          AR="${TC_BIN:+$TC_BIN/}ar"
+          if [ ! -x "$CC" ]; then CC=clang; CXX=clang++; AR=llvm-ar; fi
           echo "SDK=$SDK"
-          echo "CC=$CC AR=$AR"
+          echo "CC=$CC  AR=$AR"
           FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks"
           "$CC"  $FLAGS -c fishhook.c -o fishhook.o
           "$CC"  $FLAGS -c sigscan.c  -o sigscan.o
-          "$CXX" $FLAGS -std=c++17 -fobjc-arc -c bypass.mm -o bypass.o
+          "$CXX" $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
           "$AR" rcs bypass.a bypass.o fishhook.o sigscan.o
           ls -la bypass.a
           file bypass.a
 
-      - name: Build vesper.dylib
+      - name: Build vesper.dylib (direct clang)
         run: |
-          make package FINALPACKAGE=1
+          SDK=$(ls -d $THEOS/sdks/iPhoneOS*.sdk | head -n1)
+          TC_BIN=$(find $THEOS/toolchain -type d -name bin | head -n1)
+          CXX="${TC_BIN:+$TC_BIN/}clang++"
+          if [ ! -x "$CXX" ]; then CXX=clang++; fi
+          FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks"
+          "$CXX" $FLAGS -dynamiclib -o vesper.dylib \
+            bypass.o fishhook.o sigscan.o \
+            -framework Foundation -framework UIKit \
+            -Wl,-undefined,dynamic_lookup
+          ls -la vesper.dylib
+          file vesper.dylib
+          ldid -S vesper.dylib || true
+
+      - name: Build Theos package (best effort)
+        continue-on-error: true
+        run: |
+          make package FINALPACKAGE=1 || true
           find . -name "*.deb" -o -name "*.dylib"
 
       - uses: actions/upload-artifact@v4
@@ -54,5 +92,6 @@ jobs:
           name: vesper
           path: |
             bypass.a
+            vesper.dylib
             .theos/obj/**/vesper.dylib
             packages/*.deb
