@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
-#import <objc/runtime.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 #include <mach-o/dyld.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -98,8 +98,8 @@ int hooked_stat(const char *path, struct stat *st) {
 static void *(*orig_dlsym)(void *, const char *) = NULL;
 void *hooked_dlsym(void *handle, const char *symbol) {
     if (symbol && (strstr(symbol, "bypass") || strstr(symbol, "StaticInline"))) return NULL;
-    if (!orig_dlsym) orig_dlsym = (void*(*)(void*,const char*))dlsym(RTLD_NEXT, "dlsym");
-    return orig_dlsym ? orig_dlsym(handle, symbol) : NULL;
+    if (!orig_dlsym) return NULL;
+    return orig_dlsym(handle, symbol);
 }
 
 static DIR *(*orig_opendir)(const char *) = NULL;
@@ -193,13 +193,126 @@ extern "C" void integrity_install(void) {
     };
     fishhook_apply(list, sizeof(list) / sizeof(list[0]));
     install_swizzles();
-    NSLog(@"[vesper] integrity installed (vesper folder redirect)");
+    NSLog(@"[vesper] integrity installed");
 }
 
+// ─── native iOS floating popup (~20% screen) ────────────────────
+static UIView *g_statusView = nil;
+static CFAbsoluteTime g_alert_shown_at = 0;
+
+static UIWindow *vesper_key_window(void) {
+    if (@available(iOS 13.0, *)) {
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+            UIWindowScene *ws = (UIWindowScene *)scene;
+            for (UIWindow *w in ws.windows) {
+                if (w.isKeyWindow) return w;
+            }
+        }
+    }
+    return [[[UIApplication sharedApplication] windows] firstObject];
+}
+
+static void show_preparing_popup(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (g_statusView) return;
+        UIWindow *win = vesper_key_window();
+        if (!win) return;
+
+        CGFloat sw = win.bounds.size.width;
+        CGFloat sh = win.bounds.size.height;
+        CGFloat w = fmin(sw * 0.78, 310.0);
+        CGFloat h = fmax(sh * 0.20, 140.0); // ~20% screen height
+
+        UIView *card = [[UIView alloc] initWithFrame:CGRectMake((sw - w) / 2.0, (sh - h) / 2.0, w, h)];
+        card.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+                                UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+        card.layer.cornerRadius = 16.0;
+        card.layer.cornerCurve = kCACornerCurveContinuous;
+        card.clipsToBounds = YES;
+
+        UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+        if (@available(iOS 13.0, *)) {
+            blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial]];
+        }
+        blur.frame = card.bounds;
+        blur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [card addSubview:blur];
+
+        UIView *content = blur.contentView;
+
+        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        spinner.color = [UIColor labelColor];
+        spinner.translatesAutoresizingMaskIntoConstraints = NO;
+        [spinner startAnimating];
+        [content addSubview:spinner];
+
+        UILabel *title = [[UILabel alloc] init];
+        title.text = @"Preparing...";
+        title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+        title.textColor = [UIColor labelColor];
+        title.textAlignment = NSTextAlignmentCenter;
+        title.translatesAutoresizingMaskIntoConstraints = NO;
+        [content addSubview:title];
+
+        UILabel *sub = [[UILabel alloc] init];
+        sub.text = @"Game is preparing required files.\nPlease don't exit.";
+        sub.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
+        sub.textColor = [UIColor secondaryLabelColor];
+        sub.textAlignment = NSTextAlignmentCenter;
+        sub.numberOfLines = 2;
+        sub.translatesAutoresizingMaskIntoConstraints = NO;
+        [content addSubview:sub];
+
+        [NSLayoutConstraint activateConstraints:@[
+            [spinner.centerXAnchor constraintEqualToAnchor:content.centerXAnchor],
+            [spinner.topAnchor constraintEqualToAnchor:content.topAnchor constant:16],
+
+            [title.topAnchor constraintEqualToAnchor:spinner.bottomAnchor constant:10],
+            [title.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:12],
+            [title.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-12],
+
+            [sub.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:6],
+            [sub.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:12],
+            [sub.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-12],
+            [sub.bottomAnchor constraintLessThanOrEqualToAnchor:content.bottomAnchor constant:-12],
+        ]];
+
+        // subtle border
+        card.layer.borderWidth = 0.5;
+        card.layer.borderColor = [[UIColor separatorColor] CGColor];
+
+        [win addSubview:card];
+        card.alpha = 0.0;
+        [UIView animateWithDuration:0.2 animations:^{ card.alpha = 1.0; }];
+
+        g_statusView = card;
+        g_alert_shown_at = CFAbsoluteTimeGetCurrent();
+    });
+}
+
+static void hide_preparing_popup(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!g_statusView) return;
+        UIView *v = g_statusView;
+        g_statusView = nil;
+        [UIView animateWithDuration:0.2 animations:^{ v.alpha = 0.0; } completion:^(BOOL finished) {
+            [v removeFromSuperview];
+        }];
+    });
+}
+
+// ─── ctor ───────────────────────────────────────────────────────
 __attribute__((constructor))
 static void vesper_ctor(void) {
     NSLog(@"[vesper] ctor");
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+
+        int w = 0;
+        while (!vesper_key_window() && w < 300) { usleep(100 * 1000); w++; }
+
+        show_preparing_popup();
+
         int tries = 0;
         while (!find_module_by_path("UnityFramework") && tries < 600) {
             usleep(100 * 1000);
@@ -207,9 +320,17 @@ static void vesper_ctor(void) {
         }
         if (!find_module_by_path("UnityFramework")) {
             NSLog(@"[vesper] UnityFramework never loaded");
+            hide_preparing_popup();
             return;
         }
         NSLog(@"[vesper] UnityFramework ready (tries=%d)", tries);
+
         integrity_install();
+
+        if (g_alert_shown_at > 0) {
+            CFAbsoluteTime elapsed = CFAbsoluteTimeGetCurrent() - g_alert_shown_at;
+            if (elapsed < 1.5) usleep((useconds_t)((1.5 - elapsed) * 1000000));
+        }
+        hide_preparing_popup();
     });
 }
