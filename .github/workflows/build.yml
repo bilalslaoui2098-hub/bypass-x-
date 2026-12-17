@@ -107,10 +107,13 @@ jobs:
 
           mkdir -p objs
 
+          CFLAG_C="${CF/-stdlib=libc++ /}"
+          OBJCF_C="${OBJCF/-stdlib=libc++ /}"
+
           for f in $(find . -name "*.c" ! -path "./.git/*" ! -path "./objs/*" ! -name "fishhook.c" ! -name "sigscan.c"); do
             out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
             echo "cc $f"
-            clang $CF -c "$f" -o "$out"
+            clang $CFLAG_C -c "$f" -o "$out"
           done
 
           for f in $(find . -name "*.cpp" ! -path "./.git/*" ! -path "./objs/*"); do
@@ -122,7 +125,7 @@ jobs:
           for f in $(find . -name "*.m" ! -path "./.git/*" ! -path "./objs/*"); do
             out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
             echo "objc $f"
-            clang $OBJCF -c "$f" -o "$out"
+            clang $OBJCF_C -c "$f" -o "$out"
           done
 
           for f in $(find . -name "*.mm" ! -path "./.git/*" ! -path "./objs/*" ! -name "bypass.mm"); do
