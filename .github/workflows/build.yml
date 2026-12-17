@@ -12,30 +12,27 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install minimal toolchain
+        shell: bash
         run: |
+          set -e
           sudo apt-get update
-          # only versioned packages Ã¢â‚¬â€ no meta packages, no clang reinstall
           sudo apt-get install -y --no-install-recommends llvm-22 lld-22 || \
             sudo apt-get install -y --no-install-recommends llvm-21 lld-21 || \
             sudo apt-get install -y --no-install-recommends llvm-20 lld-20 || true
 
-          # locate tools
-          echo "== tools =="
+          echo "== clang =="
           clang --version || true
           clang++ --version || true
+
           AR=$(find /usr/lib/llvm-* /usr/bin -name 'llvm-ar*' -type f 2>/dev/null | head -n1)
-          [ -z "$AR" ] && AR=$(command -v ar)
-          echo "AR=$AR"
+          if [ -z "$AR" ]; then AR=$(command -v ar); fi
           echo "AR=$AR" >> $GITHUB_ENV
 
           LD64=$(find /usr/lib/llvm-* /usr/bin -name 'ld64.lld*' -type f 2>/dev/null | head -n1)
-          echo "LD64=$LD64"
           if [ -n "$LD64" ]; then
             sudo ln -sf "$LD64" /usr/local/bin/ld64.lld
-            echo "LD64=$LD64" >> $GITHUB_ENV
           fi
 
-          # ldid from Procursus
           LDID_URL=$(curl -s https://api.github.com/repos/ProcursusTeam/ldid/releases/latest \
             | grep browser_download_url \
             | grep -E 'linux.*(x86_64|amd64)' \
@@ -49,23 +46,22 @@ jobs:
           ldid -h || true
 
       - name: Fetch iOS SDK (newest, sparse)
+        shell: bash
         run: |
-          echo "== available SDKs in theos/sdks =="
+          set -e
           LIST=$(curl -s https://api.github.com/repos/theos/sdks/contents/ \
-            | grep -o '"name": *"iPhoneOS[^"]*\.sdk"' \
-            | sed 's/.*"\(iPhoneOS[^"]*\.sdk\)"/\1/' | sort -u)
+            | grep -o 'iPhoneOS[0-9.]*\.sdk' | sort -u)
+          echo "Available SDKs:"
           echo "$LIST"
           SDK_NAME=$(echo "$LIST" | sort -Vr | head -n1)
           if [ -z "$SDK_NAME" ]; then
-            echo "API failed, falling back to known good SDK"
-            SDK_NAME="iPhoneOS14.5.sdk"
+            SDK_NAME="iPhoneOS16.5.sdk"
           fi
           echo "Picked: $SDK_NAME"
           VER=$(echo "$SDK_NAME" | sed 's/iPhoneOS\([0-9.]*\)\.sdk/\1/')
-          echo "Version: $VER"
-          # hard fail if somehow an old SDK won
-          if echo "$VER" | awk -F. '{ exit !($1 >= 14) }'; then
-            echo "SDK $VER < 14.0 â€” aborting (no arm64 tbd)"
+          MAJOR=$(echo "$VER" | cut -d. -f1)
+          if [ "$MAJOR" -lt 12 ]; then
+            echo "SDK $VER < 12.0 — aborting"
             exit 1
           fi
 
@@ -74,26 +70,28 @@ jobs:
           cd /tmp/sdks
           git sparse-checkout set "$SDK_NAME"
           SDK="/tmp/sdks/$SDK_NAME"
-          echo "SDK=$SDK"
           echo "SDK=$SDK" >> $GITHUB_ENV
           ls -d "$SDK"
-          echo "== sanity: Foundation.tbd targets =="
           grep -A3 "targets:" "$SDK/System/Library/Frameworks/Foundation.framework/Foundation.tbd" | head -n6 || true
 
       - name: Build bypass.a
+        shell: bash
         run: |
+          set -e
           SDK="${{ env.SDK }}"
           AR="${{ env.AR }}"
           FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
-          clang  $FLAGS -c fishhook.c -o fishhook.o
-          clang  $FLAGS -c sigscan.c  -o sigscan.o
+          clang $FLAGS -c fishhook.c -o fishhook.o
+          clang $FLAGS -c sigscan.c -o sigscan.o
           clang++ $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-12.0 -c bypass.mm -o bypass.o
           "$AR" rcs bypass.a bypass.o fishhook.o sigscan.o
           ls -la bypass.a
           file bypass.a
 
       - name: Build vesper.dylib
+        shell: bash
         run: |
+          set -e
           SDK="${{ env.SDK }}"
           FLAGS="-target arm64-apple-ios12.0 -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -L$SDK/usr/lib -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
           clang++ $FLAGS -dynamiclib -o vesper.dylib \
