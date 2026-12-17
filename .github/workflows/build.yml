@@ -14,7 +14,7 @@ jobs:
       - name: Install minimal toolchain
         run: |
           sudo apt-get update
-          # only versioned packages â€” no meta packages, no clang reinstall
+          # only versioned packages Ã¢â‚¬â€ no meta packages, no clang reinstall
           sudo apt-get install -y --no-install-recommends llvm-22 lld-22 || \
             sudo apt-get install -y --no-install-recommends llvm-21 lld-21 || \
             sudo apt-get install -y --no-install-recommends llvm-20 lld-20 || true
@@ -65,7 +65,7 @@ jobs:
           echo "Version: $VER"
           # hard fail if somehow an old SDK won
           if echo "$VER" | awk -F. '{ exit !($1 >= 14) }'; then
-            echo "SDK $VER < 14.0 — aborting (no arm64 tbd)"
+            echo "SDK $VER < 14.0 â€” aborting (no arm64 tbd)"
             exit 1
           fi
 
