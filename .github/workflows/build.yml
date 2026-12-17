@@ -19,7 +19,7 @@ jobs:
           sudo apt-get update -qq
           echo "update rc=$?"
           echo "== apt-get install llvm-22/lld-22 (best effort) =="
-          sudo apt-get install -y --no-install-recommends llvm-22 lld-22 -qq
+          sudo apt-get install -y --no-install-recommends llvm-22 lld-22 dpkg fakeroot -qq
           echo "install rc=$?"
           set -e
 
@@ -150,9 +150,48 @@ jobs:
           ls -la vesper.dylib
           file vesper.dylib
 
+      - name: Build deb
+        shell: bash
+        run: |
+          set -e
+          ldid -S vesper.dylib || true
+          ls -la vesper.dylib
+
+          PKGROOT=pkgroot
+          rm -rf $PKGROOT
+          mkdir -p $PKGROOT/DEBIAN
+          mkdir -p $PKGROOT/Library/MobileSubstrate/DynamicLibraries
+
+          cp vesper.dylib $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.dylib
+
+          cat > $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.plist << 'PLIST'
+          { Filter = { Bundles = ( "com.dts.freefireth", "com.dts.freefiremax" ); }; }
+          PLIST
+
+          cat > $PKGROOT/DEBIAN/control << 'CTRL'
+          Package: com.bilal.vesper
+          Name: vesper
+          Version: 0.0.1
+          Architecture: iphoneos-arm64
+          Description: vesper bypass + cheat
+          Maintainer: bilal
+          Author: bilal
+          Section: Tweaks
+          Depends: mobilesubstrate
+          CTRL
+
+          chmod 0755 $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.dylib
+          chmod 0644 $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.plist
+          chmod 0644 $PKGROOT/DEBIAN/control
+
+          dpkg-deb -Z gzip --build $PKGROOT vesper.deb
+          ls -la vesper.deb
+          dpkg-deb -c vesper.deb
+
       - uses: actions/upload-artifact@v4
         with:
           name: vesper
           path: |
             bypass.a
             vesper.dylib
+            vesper.deb

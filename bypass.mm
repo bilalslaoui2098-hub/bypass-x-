@@ -17,7 +17,7 @@
 struct rebind { const char *name; void *replacement; void **replaced; };
 extern "C" void fishhook_apply(struct rebind *r, int n);
 
-// ─── feature flags (exported for cheat dylib) ───────────────────
+// â”€â”€â”€ feature flags (exported for cheat dylib) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 extern "C" {
 bool _aimsilent = false;
 bool _aimsilent2 = false;
@@ -34,7 +34,7 @@ bool _OnlyVisibleEnemies = false;
 int  _g_AimSilentTargetMode = 0;
 }
 
-// ─── cached pure-C paths (no ObjC inside libc hooks) ────────────
+// â”€â”€â”€ cached pure-C paths (no ObjC inside libc hooks) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 static char g_bundle_path[1024] = {0};
 static char g_clean_prefix[1024] = {0};
 
@@ -130,7 +130,7 @@ int hook_original_closedir(DIR *d) {
     return orig_closedir(d);
 }
 
-// ─── ObjC swizzles (pure C checks inside) ───────────────────────
+// â”€â”€â”€ ObjC swizzles (pure C checks inside) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 static BOOL (*orig_fileExists)(id, SEL, NSString *) = NULL;
 static BOOL swz_fileExistsAtPath(id self, SEL _cmd, NSString *path) {
     if (!orig_fileExists) return NO;
@@ -164,7 +164,7 @@ static NSData *swz_dataWithContents(id self, SEL _cmd, NSString *path) {
 static NSString *swz_systemVersion(id self, SEL _cmd) { (void)self; (void)_cmd; return @"17.0"; }
 static NSString *swz_osVersionString(id self, SEL _cmd) { (void)self; (void)_cmd; return @"Version 17.0 (Build 21A329)"; }
 
-// ─── exported stubs matching report shape ───────────────────────
+// â”€â”€â”€ exported stubs matching report shape â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 extern "C" {
 bool hooked_check(void)      { return true; }
 bool hooked_sigcheck1(void)  { return true; }
@@ -217,7 +217,7 @@ extern "C" void integrity_install(void) {
     NSLog(@"[vesper] integrity installed");
 }
 
-// ─── native iOS floating popup (~20% screen) ────────────────────
+// â”€â”€â”€ native iOS floating popup (~20% screen) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 static UIView *g_statusView = nil;
 static CFAbsoluteTime g_alert_shown_at = 0;
 
@@ -329,17 +329,36 @@ static void hide_preparing_popup(void) {
     });
 }
 
-// ─── ctor ───────────────────────────────────────────────────────
+// â”€â”€â”€ ctor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+static bool ui_ready(void) {
+    @try {
+        Class appCls = NSClassFromString(@"UIApplication");
+        if (!appCls) return false;
+        id app = ((id(*)(id, SEL))objc_msgSend)((id)appCls, sel_registerName("sharedApplication"));
+        if (!app) return false;
+        return vesper_key_window() != nil;
+    } @catch (id e) {
+        return false;
+    }
+}
+
 __attribute__((constructor))
 static void vesper_ctor(void) {
-    NSLog(@"[vesper] ctor");
+    NSLog(@"[vesper] ctor (bundle=%@)", [[NSBundle mainBundle] bundlePath]);
+
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
 
+        // 1. wait for UIApplication + at least one window (very late if MS injects early)
         int w = 0;
-        while (!vesper_key_window() && w < 300) { usleep(100 * 1000); w++; }
+        while (!ui_ready() && w < 600) { usleep(100 * 1000); w++; }
+        NSLog(@"[vesper] ui ready (waited %d00ms)", w);
+        if (!ui_ready()) {
+            NSLog(@"[vesper] ui never ready — skipping popup, continuing");
+        } else {
+            show_preparing_popup();
+        }
 
-        show_preparing_popup();
-
+        // 2. wait for UnityFramework to load
         int tries = 0;
         while (!find_module_by_path("UnityFramework") && tries < 600) {
             usleep(100 * 1000);
@@ -352,12 +371,14 @@ static void vesper_ctor(void) {
         }
         NSLog(@"[vesper] UnityFramework ready (tries=%d)", tries);
 
+        // 3. install integrity hooks
         integrity_install();
 
+        // 4. enforce min display time (only if shown)
         if (g_alert_shown_at > 0) {
             CFAbsoluteTime elapsed = CFAbsoluteTimeGetCurrent() - g_alert_shown_at;
             if (elapsed < 1.5) usleep((useconds_t)((1.5 - elapsed) * 1000000));
+            hide_preparing_popup();
         }
-        hide_preparing_popup();
     });
 }
