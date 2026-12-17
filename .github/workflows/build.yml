@@ -76,6 +76,7 @@ jobs:
           set -e
           SDK="${{ env.SDK }}"
           rm -f IMGUI/initializer_list
+          rm -f IMGUI/initializer_list
           CF="-target arm64-apple-ios12.0 -stdlib=libc++ -nostdinc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -isystem $SDK/usr/include/c++/v1 -isystem $SDK/usr/include -IHelper -IEsp -Ihook -Ifmt -Ioxorany -idirafter IMGUI -idirafter . -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable -Wno-incompatible-pointer-types -Wno-nullability-completeness -Wno-objc-method-access -Wno-format -Wno-write-strings"
           CXXF="$CF -std=c++17"
           OBJCF="$CF -fobjc-arc -fobjc-runtime=ios-12.0"
