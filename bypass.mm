@@ -400,6 +400,7 @@ static ssize_t h5_listxattr(const char *p, char *buf, size_t sz, int opts) {
     return o5_listxattr ? o5_listxattr(p, buf, sz, opts) : -1;
 }
 
+static const char *(*o5_class_getImageName)(Class) = NULL;
 static int (*o5_objc_getClassList)(Class *, int) = NULL;
 static int h5_objc_getClassList(Class *buf, int cnt) {
     int n = o5_objc_getClassList ? o5_objc_getClassList(buf, cnt) : 0;
@@ -427,7 +428,6 @@ static id h5_objc_getClass(const char *name) {
     return o5_objc_getClass ? o5_objc_getClass(name) : NULL;
 }
 
-static const char *(*o5_class_getImageName)(Class) = NULL;
 static const char *h5_class_getImageName(Class cls) {
     const char *n = o5_class_getImageName ? o5_class_getImageName(cls) : NULL;
     if (!stack_has_vesper() && n && (strstr(n, "vesper") || strstr(n, "shield"))) return NULL;
