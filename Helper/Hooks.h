@@ -1,3 +1,5 @@
+#include "online_cfg.h"
+#pragma once
 #include <unordered_map>
     #import "vinhtran.hpp"
     #import "loading.hxx"
@@ -171,14 +173,14 @@ enum EFireType {
 
         float FlySpeeed = 0.0f;
          float FlyHeigght = 0.0f;
-        bool InfiniteJump = false; // Ø¥Ø¶Ø§ÙØ© Ù‡Ø°Ø§ Ø§Ù„Ù…ØªØºÙŠ
+        bool InfiniteJump = false; // Ã˜Â¥Ã˜Â¶Ã˜Â§Ã™ÂÃ˜Â© Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂªÃ˜ÂºÃ™Å 
          bool TelekillSliderEnabled = false; 
-    float TeleX = 0.0f; // ØªØ£ÙƒØ¯ Ø£Ù† Ø§Ù„Ù…Ø¯Ù‰ ÙÙŠ Ø§Ù„Ù€ UI Ù‡Ùˆ 0-70
-    float TeleY = 0.0f; // ØªØ£ÙƒØ¯ Ø£Ù† Ø§Ù„Ù…Ø¯Ù‰ ÙÙŠ Ø§Ù„Ù€ UI Ù‡Ùˆ 0-70
+    float TeleX = 0.0f; // Ã˜ÂªÃ˜Â£Ã™Æ’Ã˜Â¯ Ã˜Â£Ã™â€  Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â¯Ã™â€° Ã™ÂÃ™Å  Ã˜Â§Ã™â€žÃ™â‚¬ UI Ã™â€¡Ã™Ë† 0-70
+    float TeleY = 0.0f; // Ã˜ÂªÃ˜Â£Ã™Æ’Ã˜Â¯ Ã˜Â£Ã™â€  Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â¯Ã™â€° Ã™ÂÃ™Å  Ã˜Â§Ã™â€žÃ™â‚¬ UI Ã™â€¡Ã™Ë† 0-70
 
 
-        bool Auto_Teleport = false; // ØªÙØ¹ÙŠÙ„ Ø£Ùˆ ØªØ¹Ø·ÙŠÙ„ Ø§Ù„ØªÙŠÙ„Ø¨ÙˆØ±Øª Ø§Ù„ØªÙ„Ù‚Ø§Ø¦ÙŠ
-        int NewRound_CallCount = 0; // Ø¹Ø¯Ø§Ø¯ Ø§Ù„Ø¬ÙˆÙ„Ø§Øª
+        bool Auto_Teleport = false; // Ã˜ÂªÃ™ÂÃ˜Â¹Ã™Å Ã™â€ž Ã˜Â£Ã™Ë† Ã˜ÂªÃ˜Â¹Ã˜Â·Ã™Å Ã™â€ž Ã˜Â§Ã™â€žÃ˜ÂªÃ™Å Ã™â€žÃ˜Â¨Ã™Ë†Ã˜Â±Ã˜Âª Ã˜Â§Ã™â€žÃ˜ÂªÃ™â€žÃ™â€šÃ˜Â§Ã˜Â¦Ã™Å 
+        int NewRound_CallCount = 0; // Ã˜Â¹Ã˜Â¯Ã˜Â§Ã˜Â¯ Ã˜Â§Ã™â€žÃ˜Â¬Ã™Ë†Ã™â€žÃ˜Â§Ã˜Âª
 
         float MaxDistance = 100.0f;
             Vector3 LockedPos = Vector3::zero(); 
@@ -191,7 +193,7 @@ enum EFireType {
             bool ShowddButton = false;
             int CurrentRoundCount = 0;
              bool AutoTelekillRound = false;
-             bool ShowMapLine = true; // Ù„ØªÙØ¹ÙŠÙ„/ØªØ¹Ø·ÙŠÙ„ Ø§Ù„Ø®Ø· Ù…Ù† Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©
+             bool ShowMapLine = true; // Ã™â€žÃ˜ÂªÃ™ÂÃ˜Â¹Ã™Å Ã™â€ž/Ã˜ÂªÃ˜Â¹Ã˜Â·Ã™Å Ã™â€ž Ã˜Â§Ã™â€žÃ˜Â®Ã˜Â· Ã™â€¦Ã™â€  Ã˜Â§Ã™â€žÃ™â€šÃ˜Â§Ã˜Â¦Ã™â€¦Ã˜Â©
              float flyHeighteezz = 0.0f;
              bool flyV39 = false; 
              bool fly3838 = false; 
@@ -203,8 +205,8 @@ enum EFireType {
 
         float FlyHeight = 18.5f;
         bool SmoothFly = false;
-        float flyHeightLimit = 15.0f; // Ø§Ù„Ø§Ø±ØªÙØ§Ø¹ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨
-        float descentSpeed = 0.05f;   // Ø³Ø±Ø¹Ø© Ø§Ù„Ù‡Ø¨ÙˆØ· (ÙƒÙ„Ù…Ø§ Ù‚Ù„ Ø§Ù„Ø±Ù‚Ù… ÙƒØ§Ù† Ø£Ø¨Ø·Ø£)
+        float flyHeightLimit = 15.0f; // Ã˜Â§Ã™â€žÃ˜Â§Ã˜Â±Ã˜ÂªÃ™ÂÃ˜Â§Ã˜Â¹ Ã˜Â§Ã™â€žÃ™â€¦Ã˜Â·Ã™â€žÃ™Ë†Ã˜Â¨
+        float descentSpeed = 0.05f;   // Ã˜Â³Ã˜Â±Ã˜Â¹Ã˜Â© Ã˜Â§Ã™â€žÃ™â€¡Ã˜Â¨Ã™Ë†Ã˜Â· (Ã™Æ’Ã™â€žÃ™â€¦Ã˜Â§ Ã™â€šÃ™â€ž Ã˜Â§Ã™â€žÃ˜Â±Ã™â€šÃ™â€¦ Ã™Æ’Ã˜Â§Ã™â€  Ã˜Â£Ã˜Â¨Ã˜Â·Ã˜Â£)
           bool SpeedHack = false;
           bool MagnetEnemy = false;
              float FlyHeighte = 5.0f; 
@@ -218,7 +220,7 @@ enum EFireType {
           Vector3 SavedMarkPos = {0,0,0};  
             bool ShowKillFeed = true;
                 ImVec4 MyNameColor = ImVec4(0.0f, 0.5f, 1.0f, 1.0f);
-            const char* CurrentWeaponName = "Desert Eagle"; // ÙŠÙ…ÙƒÙ† Ø¬Ù„Ø¨ Ù‡Ø°Ø§ Ø¨Ø±Ù…Ø¬ÙŠØ§Ù‹ Ù„Ø§Ø­Ù‚Ø§Ù‹
+            const char* CurrentWeaponName = "Desert Eagle"; // Ã™Å Ã™â€¦Ã™Æ’Ã™â€  Ã˜Â¬Ã™â€žÃ˜Â¨ Ã™â€¡Ã˜Â°Ã˜Â§ Ã˜Â¨Ã˜Â±Ã™â€¦Ã˜Â¬Ã™Å Ã˜Â§Ã™â€¹ Ã™â€žÃ˜Â§Ã˜Â­Ã™â€šÃ˜Â§Ã™â€¹
                 bool AirWalkVisible = false;
                      float AirHeightVisible = 180.0f;
                      float AirHeightVisibleauto = 180.0f;
@@ -288,44 +290,44 @@ void game_sdk_t::init()
 {
     static bool __inited = false; if (__inited) return; __inited = true;
 
-    this->GetHp = (int (*)(void *))getRealOffset(oxo("0x05B93E38"));
-    this->Curent_Match = (void *(*)())getRealOffset(oxo("0x05DB7F50"));
-    this->GetLocalPlayer = (void *(*)(void *))getRealOffset(oxo("0x034CE240"));
-    this->GetHeadPositions = (void *(*)(void *))getRealOffset(oxo("0x05BB5D34"));
-    this->get_position = (Vector3(*)(void *))getRealOffset(oxo("0x08DA9F3C"));
-    this->Component_GetTransform = (void *(*)(void *))getRealOffset(oxo("0x08D9AA20"));
-    this->get_camera = (void *(*)())getRealOffset(oxo("0x08D444B8"));
+    this->GetHp = (int (*)(void *))getOffsetByName("GetHp", 0x05B93E38ULL);
+    this->Curent_Match = (void *(*)())getOffsetByName("Curent_Match", 0x05DB7F50ULL);
+    this->GetLocalPlayer = (void *(*)(void *))getOffsetByName("GetLocalPlayer", 0x034CE240ULL);
+    this->GetHeadPositions = (void *(*)(void *))getOffsetByName("GetHeadPositions", 0x05BB5D34ULL);
+    this->get_position = (Vector3(*)(void *))getOffsetByName("get_position", 0x08DA9F3CULL);
+    this->Component_GetTransform = (void *(*)(void *))getOffsetByName("Component_GetTransform", 0x08D9AA20ULL);
+    this->get_camera = (void *(*)())getOffsetByName("get_camera", 0x08D444B8ULL);
 
-    this->WorldToViewpoint = (Vector3(*)(void*, Vector3, int))getRealOffset(oxo("0x08D43E38"));
+    this->WorldToViewpoint = (Vector3(*)(void*, Vector3, int))getOffsetByName("WorldToViewpoint", 0x08D43E38ULL);
 
-    this->get_isVisible = (bool (*)(void *))getRealOffset(oxo("0x05B21214"));
+    this->get_isVisible = (bool (*)(void *))getOffsetByName("get_isVisible", 0x05B21214ULL);
 
-    this->get_isLocalTeam = (bool (*)(void *))getRealOffset(oxo("0x05B3D6FC"));
+    this->get_isLocalTeam = (bool (*)(void *))getOffsetByName("get_isLocalTeam", 0x05B3D6FCULL);
 
-    this->get_IsDieing = (bool (*)(void *))getRealOffset(oxo("0x05B03378"));
+    this->get_IsDieing = (bool (*)(void *))getOffsetByName("get_IsDieing", 0x05B03378ULL);
 
-    this->get_MaxHP = (int (*)(void *))getRealOffset(oxo("0x05AF5B4C"));
+    this->get_MaxHP = (int (*)(void *))getOffsetByName("get_MaxHP", 0x05AF5B4CULL);
 
-    this->GetForward = (Vector3(*)(void *))getRealOffset(oxo("0x08DAA85C"));
+    this->GetForward = (Vector3(*)(void *))getOffsetByName("GetForward", 0x08DAA85CULL);
 
-    this->set_aim = (void (*)(void *, Quaternion))getRealOffset(oxo("0x05B1C3E0"));
+    this->set_aim = (void (*)(void *, Quaternion))getOffsetByName("set_aim", 0x05B1C3E0ULL);
 
-    this->get_IsSighting = (bool (*)(void *))getRealOffset(oxo("0x05B0F4BC"));
+    this->get_IsSighting = (bool (*)(void *))getOffsetByName("get_IsSighting", 0x05B0F4BCULL);
 
-    this->get_IsFiring = (bool (*)(void *))getRealOffset(oxo("0x05B05490"));
+    this->get_IsFiring = (bool (*)(void *))getOffsetByName("get_IsFiring", 0x05B05490ULL);
 
-    this->name = (monoString * (*)(void *player)) getRealOffset(oxo("0x05B15AF4"));
+    this->name = (monoString * (*)(void *player)) getOffsetByName("name", 0x05B15AF4ULL);
 
-    this->_GetHeadPositions = (void *(*)(void *))getRealOffset(oxo("0x05BB5D34"));
-    this->_newHipMods = (void *(*)(void *))getRealOffset(oxo("0x05BB5EE4"));
-    this->_GetLeftAnkleTF = (void *(*)(void *))getRealOffset(oxo("0x05BB632C"));
-    this->_GetRightAnkleTF = (void *(*)(void *))getRealOffset(oxo("0x05BB6438"));
-    this->_GetLeftToeTF = (void *(*)(void *))getRealOffset(oxo("0x05BB6544"));
-    this->_GetRightToeTF = (void *(*)(void *))getRealOffset(oxo("0x05BB665C"));
-    this->_getLeftHandTF = (void *(*)(void *))getRealOffset(oxo("0x05B1B378"));
-    this->_getRightHandTF = (void *(*)(void *))getRealOffset(oxo("0x05B1B47C"));
-    this->_getLeftForeArmTF = (void *(*)(void *))getRealOffset(oxo("0x05B1B580"));
-    this->_getRightForeArmTF = (void *(*)(void *))getRealOffset(oxo("0x05B1B684"));
+    this->_GetHeadPositions = (void *(*)(void *))getOffsetByName("_GetHeadPositions", 0x05BB5D34ULL);
+    this->_newHipMods = (void *(*)(void *))getOffsetByName("_newHipMods", 0x05BB5EE4ULL);
+    this->_GetLeftAnkleTF = (void *(*)(void *))getOffsetByName("_GetLeftAnkleTF", 0x05BB632CULL);
+    this->_GetRightAnkleTF = (void *(*)(void *))getOffsetByName("_GetRightAnkleTF", 0x05BB6438ULL);
+    this->_GetLeftToeTF = (void *(*)(void *))getOffsetByName("_GetLeftToeTF", 0x05BB6544ULL);
+    this->_GetRightToeTF = (void *(*)(void *))getOffsetByName("_GetRightToeTF", 0x05BB665CULL);
+    this->_getLeftHandTF = (void *(*)(void *))getOffsetByName("_getLeftHandTF", 0x05B1B378ULL);
+    this->_getRightHandTF = (void *(*)(void *))getOffsetByName("_getRightHandTF", 0x05B1B47CULL);
+    this->_getLeftForeArmTF = (void *(*)(void *))getOffsetByName("_getLeftForeArmTF", 0x05B1B580ULL);
+    this->_getRightForeArmTF = (void *(*)(void *))getOffsetByName("_getRightForeArmTF", 0x05B1B684ULL);
 }
 
 
@@ -905,7 +907,7 @@ void* GetEnemyByShortestDistance(void* localPlayer, void* match) {
     for (int i = 0; i < values.size(); i++) {
         void *enemy = values[i];
 
-        // Ø´Ø±ÙˆØ· Ø§Ù„Ø§Ø³ØªØ¨Ø¹Ø§Ø¯ Ø§Ù„Ø£Ø³Ø§Ø³ÙŠØ©
+        // Ã˜Â´Ã˜Â±Ã™Ë†Ã˜Â· Ã˜Â§Ã™â€žÃ˜Â§Ã˜Â³Ã˜ÂªÃ˜Â¨Ã˜Â¹Ã˜Â§Ã˜Â¯ Ã˜Â§Ã™â€žÃ˜Â£Ã˜Â³Ã˜Â§Ã˜Â³Ã™Å Ã˜Â©
         if (!enemy || enemy == localPlayer ||
             game_sdk->get_isLocalTeam(enemy) ||
             game_sdk->get_IsDieing(enemy))
@@ -1298,11 +1300,11 @@ if (Vars.TelekillSliderEnabled && local_player != nullptr)
         ImVec2 startPos = ImVec2(ImGui::GetIO().DisplaySize.x * 0.5f, 0.0f);
         ImVec2 endPos = ImVec2(rect.GetCenter().x, rect.Min.y);
 
-        // 1. Ø±Ø³Ù… "Ø§Ù„ØªÙˆÙ‡Ø¬" (Glow) - Ø®Ø·ÙˆØ· Ø¹Ø±ÙŠØ¶Ø© Ø´ÙØ§ÙØ© ØªØ¹Ø·ÙŠ Ø¥Ø­Ø³Ø§Ø³ Ø§Ù„Ø¶ÙˆØ¡
-        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 40), 4.5f); // ØªÙˆÙ‡Ø¬ Ø®Ø§Ø±Ø¬ÙŠ Ø¹Ø±ÙŠØ¶
-        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 80), 2.5f); // ØªÙˆÙ‡Ø¬ Ø¯Ø§Ø®Ù„ÙŠ Ù…ØªÙˆØ³Ø·
+        // 1. Ã˜Â±Ã˜Â³Ã™â€¦ "Ã˜Â§Ã™â€žÃ˜ÂªÃ™Ë†Ã™â€¡Ã˜Â¬" (Glow) - Ã˜Â®Ã˜Â·Ã™Ë†Ã˜Â· Ã˜Â¹Ã˜Â±Ã™Å Ã˜Â¶Ã˜Â© Ã˜Â´Ã™ÂÃ˜Â§Ã™ÂÃ˜Â© Ã˜ÂªÃ˜Â¹Ã˜Â·Ã™Å  Ã˜Â¥Ã˜Â­Ã˜Â³Ã˜Â§Ã˜Â³ Ã˜Â§Ã™â€žÃ˜Â¶Ã™Ë†Ã˜Â¡
+        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 40), 4.5f); // Ã˜ÂªÃ™Ë†Ã™â€¡Ã˜Â¬ Ã˜Â®Ã˜Â§Ã˜Â±Ã˜Â¬Ã™Å  Ã˜Â¹Ã˜Â±Ã™Å Ã˜Â¶
+        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 80), 2.5f); // Ã˜ÂªÃ™Ë†Ã™â€¡Ã˜Â¬ Ã˜Â¯Ã˜Â§Ã˜Â®Ã™â€žÃ™Å  Ã™â€¦Ã˜ÂªÃ™Ë†Ã˜Â³Ã˜Â·
 
-        // 2. Ø§Ù„Ø®Ø· Ø§Ù„Ø£Ø³Ø§Ø³ÙŠ - Ø£Ø¨ÙŠØ¶ Ù†Ø§ØµØ¹ Ø¬Ø¯Ø§Ù‹ ÙˆÙ‚ÙˆÙŠ ÙÙŠ Ø§Ù„Ù…Ù†ØªØµÙ
+        // 2. Ã˜Â§Ã™â€žÃ˜Â®Ã˜Â· Ã˜Â§Ã™â€žÃ˜Â£Ã˜Â³Ã˜Â§Ã˜Â³Ã™Å  - Ã˜Â£Ã˜Â¨Ã™Å Ã˜Â¶ Ã™â€ Ã˜Â§Ã˜ÂµÃ˜Â¹ Ã˜Â¬Ã˜Â¯Ã˜Â§Ã™â€¹ Ã™Ë†Ã™â€šÃ™Ë†Ã™Å  Ã™ÂÃ™Å  Ã˜Â§Ã™â€žÃ™â€¦Ã™â€ Ã˜ÂªÃ˜ÂµÃ™Â
         draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 255), 1.2f);
     }
                     
