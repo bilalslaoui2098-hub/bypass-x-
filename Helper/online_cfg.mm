@@ -110,17 +110,19 @@ static void cfg_fetch_async(void) {
     [[[NSURLSession sharedSession] dataTaskWithRequest:req
         completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
             if (err || !data) { NSLog(@"[vesper] cfg fetch err: %@", err); return; }
-            if (apply_cfg_data(data)) {
-                [data writeToFile:cfg_cache_path() atomically:YES];
-                NSLog(@"[vesper] cfg cached");
-            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (apply_cfg_data(data)) {
+                    [data writeToFile:cfg_cache_path() atomically:YES];
+                    NSLog(@"[vesper] cfg cached");
+                }
+            });
         }] resume];
 }
 
 bool online_cfg_init(void) {
     NSData *cached = [NSData dataWithContentsOfFile:cfg_cache_path()];
     if (cached) { apply_cfg_data(cached); }
-    else NSLog(@"[vesper] no cached cfg — using hardcoded offsets");
+    else NSLog(@"[vesper] no cached cfg â€” using hardcoded offsets");
     cfg_fetch_async();
     return g_offsets_count > 0;
 }
