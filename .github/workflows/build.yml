@@ -9,6 +9,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Git transport tuning (TLS fix)
+        run: |
+          git config --global http.sslBackend openssl || true
+          git config --global http.version HTTP/1.1
+          git config --global http.postBuffer 524288000
+          git config --global http.lowSpeedLimit 0
+          git config --global http.lowSpeedTime 999999
       - uses: actions/checkout@v4
 
       - name: Install minimal toolchain
