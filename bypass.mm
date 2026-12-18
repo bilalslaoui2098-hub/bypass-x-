@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #import "M3SBInAppGate.h"
 #import "M3SBV3TweakBridge.h"
+extern "C" bool online_cfg_init(void);
 
 struct rebind { const char *name; void *replacement; void **replaced; };
 extern "C" void fishhook_apply(struct rebind *r, int n);
@@ -372,6 +373,7 @@ static void vesper_start_on_main(void) {
     if (g_bootstrapped) return;
     g_bootstrapped = true;
     NSLog(@"[vesper] bootstrap start (licensed)");
+    online_cfg_init();
     vesper_step_show(0);
 }
 
