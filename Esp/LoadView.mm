@@ -1,6 +1,14 @@
 #import <UIKit/UIKit.h>
 #include "Includes.h"
 #import "menuIcon.h"
+
+// ═══ 3-tap menu toggle ═══════════════════════════════════════════
+static BOOL g_menuVisible = NO;
+static void vesper_toggle_menu(void) {
+    g_menuVisible = !g_menuVisible;
+    [ImGuiDrawView showChange:g_menuVisible];
+    NSLog(@"[vesper] menu toggled -> %d", g_menuVisible);
+}
 #include "Esp/Obfuscate.h"
 
 #define timer(sec) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, sec * NSEC_PER_SEC), dispatch_get_main_queue(), ^
@@ -142,4 +150,10 @@ __attribute__((constructor)) static void initialize()
     VisibleMenuButton.frame = button.frame;
 }
 
+
+- (void)vesper_handleTripleTap:(UITapGestureRecognizer *)g {
+    if (g.state == UIGestureRecognizerStateEnded) {
+        vesper_toggle_menu();
+    }
+}
 @end
