@@ -307,6 +307,7 @@ static void hide_preparing_popup(void) {
 }
 
 static bool ui_is_up_main(void) {
+    NSLog(@"[vesper] ui_is_up_main calling sharedApplication");
     UIApplication *app = [UIApplication sharedApplication];
     if (!app) return false;
     if (@available(iOS 13.0, *)) {
