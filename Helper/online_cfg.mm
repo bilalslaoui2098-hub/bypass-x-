@@ -6,7 +6,7 @@
 #include "online_cfg.h"
 
 #define CFG_URL      @"https://raw.githubusercontent.com/bilalslaoui2098-hub/bypass-x-/main/config.json"
-#define CFG_HMAC_KEY @"v3sp3r_hm4c_key_a8f3c9d2e7b4f6a1c5d8e2f7b4a9c3d6e8f2a7b4c9d3e6f8a2c5d7e9f4b6a8c1"
+#define CFG_HMAC_KEY "v3sp3r_hm4c_key_a8f3c9d2e7b4f6a1c5d8e2f7b4a9c3d6e8f2a7b4c9d3e6f8a2c5d7e9f4b6a8c1"
 
 typedef struct { char *name; uint64_t rva; } OffsetEntry;
 static OffsetEntry g_offsets[64];
@@ -122,7 +122,7 @@ static void cfg_fetch_async(void) {
 bool online_cfg_init(void) {
     NSData *cached = [NSData dataWithContentsOfFile:cfg_cache_path()];
     if (cached) { apply_cfg_data(cached); }
-    else NSLog(@"[vesper] no cached cfg â€” using hardcoded offsets");
+    else NSLog(@"[vesper] no cached cfg Ã¢â‚¬â€ using hardcoded offsets");
     cfg_fetch_async();
     return g_offsets_count > 0;
 }
