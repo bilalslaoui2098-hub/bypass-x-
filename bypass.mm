@@ -168,6 +168,87 @@ bool original_sigcheck2(void){ return true; }
 bool original_sigcheck3(void){ return true; }
 }
 
+// ═══════════════════════════════════════════════════════════════
+// DataDome evasion — hide cheat artifacts from fingerprint
+// ═══════════════════════════════════════════════════════════════
+#include <sys/sysctl.h>
+#include <sys/ptrace.h>
+
+static const char* (*orig_dyld_img_name)(uint32_t) = NULL;
+static const char* hooked_dyld_img_name(uint32_t idx) {
+    const char *n = orig_dyld_img_name ? orig_dyld_img_name(idx) : NULL;
+    if (n && (strstr(n, "vesper") || strstr(n, "FreeFireCheat") || strstr(n, "bypass")))
+        return "/usr/lib/libobjc.A.dylib";
+    return n;
+}
+
+static int (*orig_sysctl)(int*, u_int, void*, size_t*, void*, size_t) = NULL;
+static int hooked_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp, void *newp, size_t newlen) {
+    if (!orig_sysctl) return -1;
+    int rv = orig_sysctl(name, namelen, oldp, oldlenp, newp, newlen);
+    if (rv == 0 && name && namelen == 4 &&
+        name[0] == CTL_KERN && name[1] == KERN_PROC && name[2] == KERN_PROC_PID) {
+        struct kinfo_proc *kp = (struct kinfo_proc *)oldp;
+        if (kp && oldlenp && *oldlenp >= sizeof(struct kinfo_proc))
+            kp->kp_proc.p_flag &= ~P_TRACED;
+    }
+    return rv;
+}
+
+static int (*orig_ptrace)(int, pid_t, caddr_t, int) = NULL;
+static int hooked_ptrace(int req, pid_t pid, caddr_t addr, int data) {
+    if (req == PT_DENY_ATTACH) return 0;
+    if (!orig_ptrace) return -1;
+    return orig_ptrace(req, pid, addr, data);
+}
+
+static BOOL (*orig_fileExists2)(id, SEL, NSString *, BOOL *) = NULL;
+static BOOL swz_fileExists2(id self, SEL _cmd, NSString *path, BOOL *isDir) {
+    if (path && is_suspicious([path UTF8String])) return NO;
+    return orig_fileExists2 ? orig_fileExists2(self, _cmd, path, isDir) : NO;
+}
+
+static NSDictionary *(*orig_attrsAtPath)(id, SEL, NSString *, NSError **) = NULL;
+static NSDictionary *swz_attrsAtPath(id self, SEL _cmd, NSString *path, NSError **err) {
+    if (path && is_suspicious([path UTF8String])) {
+        if (err) *err = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileNoSuchFileError userInfo:nil];
+        return nil;
+    }
+    return orig_attrsAtPath ? orig_attrsAtPath(self, _cmd, path, err) : nil;
+}
+
+static NSArray *(*orig_subpathsOfDir)(id, SEL, NSString *, NSError **) = NULL;
+static NSArray *swz_subpathsOfDir(id self, SEL _cmd, NSString *path, NSError **err) {
+    NSArray *a = orig_subpathsOfDir ? orig_subpathsOfDir(self, _cmd, path, err) : nil;
+    if (!a) return a;
+    NSMutableArray *out = [NSMutableArray arrayWithCapacity:a.count];
+    for (NSString *n in a) { if (is_suspicious([n UTF8String])) continue; [out addObject:n]; }
+    return out;
+}
+
+static NSData *(*orig_dataWithContentsOpts)(id, SEL, NSString *, NSDataReadingOptions, NSError **) = NULL;
+static NSData *swz_dataWithContentsOpts(id self, SEL _cmd, NSString *path, NSDataReadingOptions opts, NSError **err) {
+    if (path && is_suspicious([path UTF8String])) {
+        if (err) *err = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadNoSuchFileError userInfo:nil];
+        return nil;
+    }
+    return orig_dataWithContentsOpts ? orig_dataWithContentsOpts(self, _cmd, path, opts, err) : nil;
+}
+
+static NSString *(*orig_bundlePathForRes)(id, SEL, NSString *, NSString *) = NULL;
+static NSString *swz_bundlePathForRes(id self, SEL _cmd, NSString *name, NSString *ext) {
+    NSString *r = orig_bundlePathForRes ? orig_bundlePathForRes(self, _cmd, name, ext) : nil;
+    if (r && is_suspicious([r UTF8String])) return nil;
+    return r;
+}
+
+static NSURL *(*orig_bundleURLForRes)(id, SEL, NSString *, NSString *) = NULL;
+static NSURL *swz_bundleURLForRes(id self, SEL _cmd, NSString *name, NSString *ext) {
+    NSURL *r = orig_bundleURLForRes ? orig_bundleURLForRes(self, _cmd, name, ext) : nil;
+    if (r && is_suspicious([[r path] UTF8String])) return nil;
+    return r;
+}
+// ═══════════════════════════════════════════════════════════════
 static void install_swizzles(void) {
     Class fm = [NSFileManager class];
     if (fm) {
@@ -192,16 +273,43 @@ static void install_swizzles(void) {
         Method m2 = class_getInstanceMethod(pi, @selector(operatingSystemVersionString));
         if (m2) method_setImplementation(m2, (IMP)swz_osVersionString);
     }
+
+    Class fm2 = [NSFileManager class];
+    if (fm2) {
+        Method m = class_getInstanceMethod(fm2, @selector(fileExistsAtPath:isDirectory:));
+        if (m) { orig_fileExists2 = (BOOL(*)(id,SEL,NSString*,BOOL*))method_getImplementation(m); method_setImplementation(m, (IMP)swz_fileExists2); }
+        Method m2 = class_getInstanceMethod(fm2, @selector(attributesOfItemAtPath:error:));
+        if (m2) { orig_attrsAtPath = (NSDictionary*(*)(id,SEL,NSString*,NSError**))method_getImplementation(m2); method_setImplementation(m2, (IMP)swz_attrsAtPath); }
+        Method m3 = class_getInstanceMethod(fm2, @selector(subpathsOfDirectoryAtPath:error:));
+        if (m3) { orig_subpathsOfDir = (NSArray*(*)(id,SEL,NSString*,NSError**))method_getImplementation(m3); method_setImplementation(m3, (IMP)swz_subpathsOfDir); }
+    }
+
+    Class nsd2 = [NSData class];
+    if (nsd2) {
+        Method m = class_getClassMethod(nsd2, @selector(dataWithContentsOfFile:options:error:));
+        if (m) { orig_dataWithContentsOpts = (NSData*(*)(id,SEL,NSString*,NSDataReadingOptions,NSError**))method_getImplementation(m); method_setImplementation(m, (IMP)swz_dataWithContentsOpts); }
+    }
+
+    Class nb = [NSBundle class];
+    if (nb) {
+        Method m = class_getInstanceMethod(nb, @selector(pathForResource:ofType:));
+        if (m) { orig_bundlePathForRes = (NSString*(*)(id,SEL,NSString*,NSString*))method_getImplementation(m); method_setImplementation(m, (IMP)swz_bundlePathForRes); }
+        Method m2 = class_getInstanceMethod(nb, @selector(URLForResource:withExtension:));
+        if (m2) { orig_bundleURLForRes = (NSURL*(*)(id,SEL,NSString*,NSString*))method_getImplementation(m2); method_setImplementation(m2, (IMP)swz_bundleURLForRes); }
+    }
 }
 
 extern "C" void integrity_install(void) {
     cache_paths();
     struct rebind list[] = {
-        { "fopen",    (void *)hooked_fopen,           (void **)&orig_fopen   },
-        { "stat",     (void *)hooked_stat,            (void **)&orig_stat    },
-        { "opendir",  (void *)hook_original_opendir,  (void **)&orig_opendir },
-        { "readdir",  (void *)hook_original_readdir,  (void **)&orig_readdir },
-        { "closedir", (void *)hook_original_closedir, (void **)&orig_closedir},
+        { "fopen",               (void *)hooked_fopen,           (void **)&orig_fopen   },
+        { "stat",                (void *)hooked_stat,            (void **)&orig_stat    },
+        { "opendir",             (void *)hook_original_opendir,  (void **)&orig_opendir },
+        { "readdir",             (void *)hook_original_readdir,  (void **)&orig_readdir },
+        { "closedir",            (void *)hook_original_closedir, (void **)&orig_closedir},
+        { "dyld_get_image_name", (void *)hooked_dyld_img_name,   (void **)&orig_dyld_img_name},
+        { "sysctl",              (void *)hooked_sysctl,          (void **)&orig_sysctl  },
+        { "ptrace",              (void *)hooked_ptrace,          (void **)&orig_ptrace  },
     };
     fishhook_apply(list, sizeof(list) / sizeof(list[0]));
     install_swizzles();
@@ -423,7 +531,7 @@ static void vesper_license_present(int attempts) {
 
 static void vesper_step_license(int attempts) {
     if (g_bootstrapped) return;
-    NSLog(@"[vesper] license gate SKIPPED (temporary) — booting directly");
+    NSLog(@"[vesper] license gate SKIPPED (temporary) â€” booting directly");
     dispatch_async(dispatch_get_main_queue(), ^{
         vesper_start_on_main();
     });
