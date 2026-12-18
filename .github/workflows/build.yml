@@ -1,5 +1,9 @@
 name: Build vesper
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '0'
+  GIT_HTTP_LOW_SPEED_TIME: '999999'
+
 on:
   push:
     branches: [ main ]
@@ -11,7 +15,6 @@ jobs:
     steps:
       - name: Git transport tuning (TLS fix)
         run: |
-          git config --global http.sslBackend openssl || true
           git config --global http.version HTTP/1.1
           git config --global http.postBuffer 524288000
           git config --global http.lowSpeedLimit 0
