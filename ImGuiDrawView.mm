@@ -128,9 +128,9 @@ bool WallHackEnabled = false;
 bool ScopeEnabled = false;
 bool BypassEnabled = true;
 bool Underground = false; // Underground
-bool ShowUndergroundButton = false; // Nút Underground
+bool ShowUndergroundButton = false; // NÃºt Underground
 bool Ninjarun = false; // Underground
-bool ShowNinjarunButton = false; // Nút Underground
+bool ShowNinjarunButton = false; // NÃºt Underground
 
 bool Blamyban = false;             // UI-only toggle state
 bool ShowBlamybanButton = false;   // show/hide the floating button
@@ -459,7 +459,7 @@ bool antiban(void* instance) {
     self.telekillButtonView.transform = CGAffineTransformMakeScale(1.0, 1.0);
     self.telekillButtonView.alpha = 1.0f;
 
-    // تعديل حدود الزر لتكون مشابهة لزر الـ Ghost
+    // ØªØ¹Ø¯ÙŠÙ„ Ø­Ø¯ÙˆØ¯ Ø§Ù„Ø²Ø± Ù„ØªÙƒÙˆÙ† Ù…Ø´Ø§Ø¨Ù‡Ø© Ù„Ø²Ø± Ø§Ù„Ù€ Ghost
     self.telekillButtonView.layer.borderColor = [[UIColor clearColor] CGColor];
     self.telekillButtonView.layer.borderWidth = 1.5f;
     self.telekillButtonView.layer.cornerRadius = 13;
@@ -467,13 +467,13 @@ bool antiban(void* instance) {
     self.telekillButtonView.layer.shadowColor = [UIColor clearColor].CGColor;
     self.telekillButtonView.layer.shadowRadius = 0;
 
-    // إضافة إمكانية سحب الزر (Drag)
+    // Ø¥Ø¶Ø§ÙØ© Ø¥Ù…ÙƒØ§Ù†ÙŠØ© Ø³Ø­Ø¨ Ø§Ù„Ø²Ø± (Drag)
     UIPanGestureRecognizer *panGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleTelekillDrag:)];
     [self.telekillButtonView addGestureRecognizer:panGesture];
 
     [mainWindow addSubview:self.telekillButtonView];
 
-    // إعداد عنوان الزر (Label)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ø¹Ù†ÙˆØ§Ù† Ø§Ù„Ø²Ø± (Label)
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(7, 1, 72, 20.8)];
     label.textColor = [UIColor whiteColor];
     label.font = [UIFont fontWithName:@"CourierNewPS-BoldMT" size:10];
@@ -485,7 +485,7 @@ bool antiban(void* instance) {
     label.tag = 1001;
     [self.telekillButtonView addSubview:label];
 
-    // إعداد مفتاح التفعيل (UISwitch)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ù…ÙØªØ§Ø­ Ø§Ù„ØªÙØ¹ÙŠÙ„ (UISwitch)
     self.telekillSwitch = [[UISwitch alloc] initWithFrame:CGRectMake(3.5, 20, 51, 31)];
     self.telekillSwitch.layer.borderWidth = 2.5;
     self.telekillSwitch.layer.cornerRadius = 9;
@@ -533,7 +533,7 @@ bool antiban(void* instance) {
     self.faketelekillButtonView.transform = CGAffineTransformMakeScale(1.0, 1.0);
     self.faketelekillButtonView.alpha = 1.0f;
 
-    // تعديل حدود الزر لتكون مشابهة لزر الـ Ghost
+    // ØªØ¹Ø¯ÙŠÙ„ Ø­Ø¯ÙˆØ¯ Ø§Ù„Ø²Ø± Ù„ØªÙƒÙˆÙ† Ù…Ø´Ø§Ø¨Ù‡Ø© Ù„Ø²Ø± Ø§Ù„Ù€ Ghost
     self.faketelekillButtonView.layer.borderColor = [[UIColor clearColor] CGColor];
     self.faketelekillButtonView.layer.borderWidth = 1.5f;
     self.faketelekillButtonView.layer.cornerRadius = 13;
@@ -541,13 +541,13 @@ bool antiban(void* instance) {
     self.faketelekillButtonView.layer.shadowColor = [UIColor clearColor].CGColor;
     self.faketelekillButtonView.layer.shadowRadius = 0;
 
-    // إضافة إمكانية سحب الزر (Drag)
+    // Ø¥Ø¶Ø§ÙØ© Ø¥Ù…ÙƒØ§Ù†ÙŠØ© Ø³Ø­Ø¨ Ø§Ù„Ø²Ø± (Drag)
     UIPanGestureRecognizer *panGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handlefakeTelekillDrag:)];
     [self.faketelekillButtonView addGestureRecognizer:panGesture];
 
     [mainWindow addSubview:self.faketelekillButtonView];
 
-    // إعداد عنوان الزر (Label)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ø¹Ù†ÙˆØ§Ù† Ø§Ù„Ø²Ø± (Label)
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(7, 1, 72, 20.8)];
     label.textColor = [UIColor whiteColor];
     label.font = [UIFont fontWithName:@"CourierNewPS-BoldMT" size:10];
@@ -559,7 +559,7 @@ bool antiban(void* instance) {
     label.tag = 1001;
     [self.faketelekillButtonView addSubview:label];
 
-    // إعداد مفتاح التفعيل (UISwitch)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ù…ÙØªØ§Ø­ Ø§Ù„ØªÙØ¹ÙŠÙ„ (UISwitch)
     self.faketelekillSwitch = [[UISwitch alloc] initWithFrame:CGRectMake(3.5, 20, 51, 31)];
     self.faketelekillSwitch.layer.borderWidth = 2.5;
     self.faketelekillSwitch.layer.cornerRadius = 9;
@@ -610,7 +610,7 @@ bool antiban(void* instance) {
     self.ninjarunButtonView.transform = CGAffineTransformMakeScale(1.0, 1.0);
     self.ninjarunButtonView.alpha = 1.0f;
 
-    // تعديل حدود الزر لتكون مشابهة لزر الـ Ghost
+    // ØªØ¹Ø¯ÙŠÙ„ Ø­Ø¯ÙˆØ¯ Ø§Ù„Ø²Ø± Ù„ØªÙƒÙˆÙ† Ù…Ø´Ø§Ø¨Ù‡Ø© Ù„Ø²Ø± Ø§Ù„Ù€ Ghost
     self.ninjarunButtonView.layer.borderColor = [[UIColor clearColor] CGColor];
     self.ninjarunButtonView.layer.borderWidth = 1.5f;
     self.ninjarunButtonView.layer.cornerRadius = 8;
@@ -618,13 +618,13 @@ bool antiban(void* instance) {
     self.ninjarunButtonView.layer.shadowColor = [UIColor clearColor].CGColor;
     self.ninjarunButtonView.layer.shadowRadius = 0;
 
-    // إضافة إمكانية سحب الزر (Drag)
+    // Ø¥Ø¶Ø§ÙØ© Ø¥Ù…ÙƒØ§Ù†ÙŠØ© Ø³Ø­Ø¨ Ø§Ù„Ø²Ø± (Drag)
     UIPanGestureRecognizer *panGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleninjaDrag:)];
     [self.ninjarunButtonView addGestureRecognizer:panGesture];
 
     [mainWindow addSubview:self.ninjarunButtonView];
 
-    // إعداد عنوان الزر (Label)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ø¹Ù†ÙˆØ§Ù† Ø§Ù„Ø²Ø± (Label)
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(7, 1, 72, 20.8)];
     label.textColor = [UIColor whiteColor];
     label.font = [UIFont fontWithName:@"CourierNewPS-BoldMT" size:10];
@@ -636,7 +636,7 @@ bool antiban(void* instance) {
     label.tag = 1001;
     [self.ninjarunButtonView addSubview:label];
 
-    // إعداد مفتاح التفعيل (UISwitch)
+    // Ø¥Ø¹Ø¯Ø§Ø¯ Ù…ÙØªØ§Ø­ Ø§Ù„ØªÙØ¹ÙŠÙ„ (UISwitch)
     self.ninjaSwitch = [[UISwitch alloc] initWithFrame:CGRectMake(3.5, 20, 51, 31)];
     self.ninjaSwitch.layer.borderWidth = 2.5;
     self.ninjaSwitch.layer.cornerRadius = 9;
@@ -700,7 +700,7 @@ bool antiban(void* instance) {
     [self.ghostButtonView addTarget:self action:@selector(wasDraggeGhostd:withEvent:) forControlEvents:UIControlEventTouchDragInside];
     [mainWindow addSubview:self.ghostButtonView];
 
-    // عنوان Ghost
+    // Ø¹Ù†ÙˆØ§Ù† Ghost
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(7, 1, 72, 20.8)];
     label.textColor = [UIColor whiteColor];
     label.font = [UIFont fontWithName:@"CourierNewPS-BoldMT" size:10];
@@ -712,7 +712,7 @@ bool antiban(void* instance) {
     label.tag = 1001;
     [self.ghostButtonView addSubview:label];
 
-    // مفتاح التفعيل UISwitch
+    // Ù…ÙØªØ§Ø­ Ø§Ù„ØªÙØ¹ÙŠÙ„ UISwitch
     self.ghostSwitch = [[UISwitch alloc] initWithFrame:CGRectMake(3.5, 20, 51, 31)];
     self.ghostSwitch.layer.borderWidth = 2.5;
     self.ghostSwitch.layer.cornerRadius = 11;
@@ -724,14 +724,14 @@ bool antiban(void* instance) {
     [self.ghostSwitch addTarget:self action:@selector(ghostSwitchChanged:) forControlEvents:UIControlEventValueChanged];
     [self.ghostButtonView addSubview:self.ghostSwitch];
 
-    // ✅ عداد الثواني فوق الزر
+    // âœ… Ø¹Ø¯Ø§Ø¯ Ø§Ù„Ø«ÙˆØ§Ù†ÙŠ ÙÙˆÙ‚ Ø§Ù„Ø²Ø±
     self.ghostTimerLabel = [[UILabel alloc] initWithFrame:CGRectMake(self.ghostButtonView.frame.origin.x, self.ghostButtonView.frame.origin.y - 25, 80, 20)];
     self.ghostTimerLabel.text = @"1s";
     self.ghostTimerLabel.textAlignment = NSTextAlignmentCenter;
     self.ghostTimerLabel.textColor = [UIColor greenColor];
     self.ghostTimerLabel.font = [UIFont boldSystemFontOfSize:17];
     self.ghostTimerLabel.tag = 2025;
-    self.ghostTimerLabel.hidden = YES; // تبدأ مخفية
+    self.ghostTimerLabel.hidden = YES; // ØªØ¨Ø¯Ø£ Ù…Ø®ÙÙŠØ©
     [mainWindow addSubview:self.ghostTimerLabel];
 }
 
@@ -745,10 +745,10 @@ bool antiban(void* instance) {
     CGFloat deltaX = location.x - previousLocation.x;
     CGFloat deltaY = location.y - previousLocation.y;
 
-    // تحريك الزر
+    // ØªØ­Ø±ÙŠÙƒ Ø§Ù„Ø²Ø±
     button.center = CGPointMake(button.center.x + deltaX, button.center.y + deltaY);
 
-    // تحريك العداد ليبقى فوق الزر
+    // ØªØ­Ø±ÙŠÙƒ Ø§Ù„Ø¹Ø¯Ø§Ø¯ Ù„ÙŠØ¨Ù‚Ù‰ ÙÙˆÙ‚ Ø§Ù„Ø²Ø±
     if (self.ghostTimerLabel) {
         CGRect frame = self.ghostTimerLabel.frame;
         frame.origin.x = button.frame.origin.x;
@@ -764,9 +764,9 @@ bool antiban(void* instance) {
     self.ghostTimerLabel.text = [NSString stringWithFormat:@"%ds", self.ghostSeconds];
 
     if (self.ghostSeconds >= 5) {
-        self.ghostTimerLabel.textColor = [UIColor redColor];  // بعد 5 ثواني يصبح أحمر
+        self.ghostTimerLabel.textColor = [UIColor redColor];  // Ø¨Ø¹Ø¯ 5 Ø«ÙˆØ§Ù†ÙŠ ÙŠØµØ¨Ø­ Ø£Ø­Ù…Ø±
     } else {
-        self.ghostTimerLabel.textColor = [UIColor greenColor]; // قبل 5 ثواني باللون الأسود
+        self.ghostTimerLabel.textColor = [UIColor greenColor]; // Ù‚Ø¨Ù„ 5 Ø«ÙˆØ§Ù†ÙŠ Ø¨Ø§Ù„Ù„ÙˆÙ† Ø§Ù„Ø£Ø³ÙˆØ¯
     }
 }
 
@@ -781,14 +781,14 @@ bool antiban(void* instance) {
     void* ghostMain = (void*)getRealOffset(ENCRYPTOFFSET("0x105C0DC8C")); // main ghost effect
 
     if (sender.on && !ghostState) {
-        // فعل الـ Ghost
+        // ÙØ¹Ù„ Ø§Ù„Ù€ Ghost
         hook((void*[]){ ghostMain },
              (void*[]){ (void*)FUNC_GHOST },
              1);
         func_ghost = true;
         ghostState = true;
 
-        // إعداد وإظهار العداد
+        // Ø¥Ø¹Ø¯Ø§Ø¯ ÙˆØ¥Ø¸Ù‡Ø§Ø± Ø§Ù„Ø¹Ø¯Ø§Ø¯
         self.ghostSeconds = 1;
         self.ghostTimerLabel.hidden = NO;
         self.ghostTimerLabel.textColor = [UIColor greenColor];
@@ -801,12 +801,12 @@ bool antiban(void* instance) {
                                                           repeats:YES];
 
     } else if (!sender.on && ghostState) {
-        // إيقاف الـ Ghost
+        // Ø¥ÙŠÙ‚Ø§Ù Ø§Ù„Ù€ Ghost
         unhook(ghostMain);
         func_ghost = false;
         ghostState = false;
 
-        // إخفاء العداد وإيقاف التايمر
+        // Ø¥Ø®ÙØ§Ø¡ Ø§Ù„Ø¹Ø¯Ø§Ø¯ ÙˆØ¥ÙŠÙ‚Ø§Ù Ø§Ù„ØªØ§ÙŠÙ…Ø±
         [self.ghostTimer invalidate];
         self.ghostTimer = nil;
         self.ghostTimerLabel.hidden = YES;
@@ -901,45 +901,45 @@ bool antiban(void* instance) {
 
 
     if (!menuView) {
-        // Tạo menuView với nền tròn màu đen nhạt
-        menuView = [UIButton buttonWithType:UIButtonTypeCustom]; // Thay đổi ở đây
+        // Táº¡o menuView vá»›i ná»n trÃ²n mÃ u Ä‘en nháº¡t
+        menuView = [UIButton buttonWithType:UIButtonTypeCustom]; // Thay Ä‘á»•i á»Ÿ Ä‘Ã¢y
         menuView.frame = CGRectMake(305, 265, 70, 70);
-        menuView.layer.cornerRadius = menuView.bounds.size.width / 2; // Hình tròn
-        menuView.backgroundColor = [[UIColor greenColor] colorWithAlphaComponent:0.6]; // Nền đen nhạt
+        menuView.layer.cornerRadius = menuView.bounds.size.width / 2; // HÃ¬nh trÃ²n
+        menuView.backgroundColor = [[UIColor greenColor] colorWithAlphaComponent:0.6]; // Ná»n Ä‘en nháº¡t
         menuView.alpha = 1.0f;
 
-        // Đảm bảo chỉ thêm vào cửa sổ chính một lần
+        // Äáº£m báº£o chá»‰ thÃªm vÃ o cá»­a sá»• chÃ­nh má»™t láº§n
         [mainWindow addSubview:menuView];
 
-        // Thêm sự kiện kéo nút sử dụng UIPanGestureRecognizer
+        // ThÃªm sá»± kiá»‡n kÃ©o nÃºt sá»­ dá»¥ng UIPanGestureRecognizer
         UIPanGestureRecognizer *panGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handlePan:)];
         [menuView addGestureRecognizer:panGesture];
 
-        // Thêm nhãn cho trạng thái Aimbot
-        UILabel *aimLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 25, 70, 20)]; // Đặt đúng vị trí
+        // ThÃªm nhÃ£n cho tráº¡ng thÃ¡i Aimbot
+        UILabel *aimLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 25, 70, 20)]; // Äáº·t Ä‘Ãºng vá»‹ trÃ­
         aimLabel.font = [UIFont fontWithName:@"CoreAddition-Arial.ttf" size:12];
-        aimLabel.textAlignment = NSTextAlignmentCenter; // Canh giữa
-        aimLabel.backgroundColor = [UIColor clearColor]; // Không có nền
-        aimLabel.tag = 100; // Gán thẻ để truy xuất sau
+        aimLabel.textAlignment = NSTextAlignmentCenter; // Canh giá»¯a
+        aimLabel.backgroundColor = [UIColor clearColor]; // KhÃ´ng cÃ³ ná»n
+        aimLabel.tag = 100; // GÃ¡n tháº» Ä‘á»ƒ truy xuáº¥t sau
 
-        // Thêm nhãn vào menuView
+        // ThÃªm nhÃ£n vÃ o menuView
         [menuView addSubview:aimLabel];
 
-        // Đặt văn bản cho nhãn
+        // Äáº·t vÄƒn báº£n cho nhÃ£n
         aimLabel.text = @"Fake Lag";
-        aimLabel.textColor = [UIColor redColor]; // Màu chữ bắt đầu là đỏ (tắt)
+        aimLabel.textColor = [UIColor redColor]; // MÃ u chá»¯ báº¯t Ä‘áº§u lÃ  Ä‘á» (táº¯t)
 
-        // Tạo nút để bật/tắt Aimbot
+        // Táº¡o nÃºt Ä‘á»ƒ báº­t/táº¯t Aimbot
         UIButton *aimButton = [UIButton buttonWithType:UIButtonTypeCustom];
-        aimButton.frame = CGRectMake(0, 0, 100, 100); // Kích thước giống như menuView
-        aimButton.layer.cornerRadius = aimButton.bounds.size.width / 2; // Tạo hình tròn
-        aimButton.backgroundColor = [UIColor clearColor]; // Nền trong suốt
+        aimButton.frame = CGRectMake(0, 0, 100, 100); // KÃ­ch thÆ°á»›c giá»‘ng nhÆ° menuView
+        aimButton.layer.cornerRadius = aimButton.bounds.size.width / 2; // Táº¡o hÃ¬nh trÃ²n
+        aimButton.backgroundColor = [UIColor clearColor]; // Ná»n trong suá»‘t
         [aimButton addTarget:self action:@selector(switchIsChanged:) forControlEvents:UIControlEventTouchUpInside];
 
-        // Thêm nút vào menuView
+        // ThÃªm nÃºt vÃ o menuView
         [menuView addSubview:aimButton];
 
-        hasGhostBeenDrawn = YES; // Đánh dấu menu đã được vẽ
+        hasGhostBeenDrawn = YES; // ÄÃ¡nh dáº¥u menu Ä‘Ã£ Ä‘Æ°á»£c váº½
     }
 }
 
@@ -998,7 +998,7 @@ bool antiban(void* instance) {
 // Color settings
 style.Colors[ImGuiCol_Text]                   = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
 style.Colors[ImGuiCol_TextDisabled]           = ImVec4(0.60f, 0.60f, 0.60f, 1.00f);
-style.Colors[ImGuiCol_WindowBg]               = ImVec4(0.00f, 0.00f, 0.00f, 1.00f);  // أسود نصف شفاف
+style.Colors[ImGuiCol_WindowBg]               = ImVec4(0.00f, 0.00f, 0.00f, 1.00f);  // Ø£Ø³ÙˆØ¯ Ù†ØµÙ Ø´ÙØ§Ù
 style.Colors[ImGuiCol_ChildBg]                = ImVec4(0.00f, 0.00f, 0.00f, 1.00f);
 style.Colors[ImGuiCol_PopupBg]                = ImVec4(0.08f, 0.00f, 0.00f, 0.90f);
 style.Colors[ImGuiCol_Border]                 = ImVec4(0.50f, 0.00f, 0.00f, 0.50f);
@@ -1013,15 +1013,15 @@ style.Colors[ImGuiCol_MenuBarBg]              = ImVec4(0.6f, 0.0f, 0.0f, 1.0f);
 style.Colors[ImGuiCol_ScrollbarBg]            = ImVec4(0.50f, 0.00f, 0.00f, 0.90f);
 style.Colors[ImGuiCol_ScrollbarGrab]          = ImVec4(1.0f, 0.4f, 0.4f, 0.6f);//
 style.Colors[ImGuiCol_ScrollbarGrabHovered]   = ImVec4(0.9f, 0.2f, 0.2f, 0.8f);
-style.Colors[ImGuiCol_ScrollbarGrabActive]    = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);  // أحمر نيون ساطع وبدون شفافية
-style.Colors[ImGuiCol_CheckMark]              = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);  // أحمر نيون فاتح وقوي
-style.Colors[ImGuiCol_SliderGrab]             = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);  // أحمر مع لمسة نيوني وردي فاتح
+style.Colors[ImGuiCol_ScrollbarGrabActive]    = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);  // Ø£Ø­Ù…Ø± Ù†ÙŠÙˆÙ† Ø³Ø§Ø·Ø¹ ÙˆØ¨Ø¯ÙˆÙ† Ø´ÙØ§ÙÙŠØ©
+style.Colors[ImGuiCol_CheckMark]              = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);  // Ø£Ø­Ù…Ø± Ù†ÙŠÙˆÙ† ÙØ§ØªØ­ ÙˆÙ‚ÙˆÙŠ
+style.Colors[ImGuiCol_SliderGrab]             = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);  // Ø£Ø­Ù…Ø± Ù…Ø¹ Ù„Ù…Ø³Ø© Ù†ÙŠÙˆÙ†ÙŠ ÙˆØ±Ø¯ÙŠ ÙØ§ØªØ­
 style.Colors[ImGuiCol_SliderGrabActive]       = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);//
 style.Colors[ImGuiCol_Button]                 = ImVec4(0.50f, 0.00f, 0.00f, 0.60f);
 style.Colors[ImGuiCol_ButtonHovered]          = ImVec4(0.70f, 0.00f, 0.00f, 1.00f);
 style.Colors[ImGuiCol_ButtonActive]           = ImVec4(0.80f, 0.00f, 0.00f, 1.00f);
 style.Colors[ImGuiCol_Header]                 = ImVec4(0.50f, 0.00f, 0.00f, 0.31f);
-style.Colors[ImGuiCol_HeaderHovered]          = ImVec4(1.00f, 0.00f, 0.00f, 0.67f); // أحمر غامق
+style.Colors[ImGuiCol_HeaderHovered]          = ImVec4(1.00f, 0.00f, 0.00f, 0.67f); // Ø£Ø­Ù…Ø± ØºØ§Ù…Ù‚
 style.Colors[ImGuiCol_HeaderActive]           = ImVec4(1.00f, 0.00f, 0.00f, 0.95f);
 style.Colors[ImGuiCol_Separator]              = ImVec4(0.6f, 0.1f, 0.1f, 0.5f);
 style.Colors[ImGuiCol_SeparatorHovered]       = ImVec4(0.60f, 0.00f, 0.00f, 0.78f);
@@ -1124,7 +1124,7 @@ void* address[] = {
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         mainWindow = [UIApplication sharedApplication].keyWindow;
-        // [self text]; ← تم حذفه
+        // [self text]; â† ØªÙ… Ø­Ø°ÙÙ‡
     });
 
     self.mtkView.device = self.device;
@@ -1183,7 +1183,7 @@ void* address[] = {
 
 
 
-// أضف قبل drawInMTKView
+// Ø£Ø¶Ù Ù‚Ø¨Ù„ drawInMTKView
 
 #pragma mark - MTKViewDelegate
 - (void)drawInMTKView:(MTKView *)view {
@@ -1315,7 +1315,7 @@ ImGui::SliderFloat(ENCRYPT("Regular Fov"), &Vars.AimFov, 0.00f, 500.00f, "[ %.1f
 
 
 ImGui::PopItemWidth();
-                    // Push/Pop cân bằng
+                    // Push/Pop cÃ¢n báº±ng
                     ImGui::Separator();
 
                     ImGui::EndTabItem();
@@ -1328,8 +1328,8 @@ ImGui::PopItemWidth();
 
 
 
-if (ImGui::Combo("Cor Do Painel", &style_idx, "Roxo\0Azul\0Clássico\0")) {
-    ImGuiStyle& style = ImGui::GetStyle(); // نقل تعريف المتغير خارج الـ switch
+if (ImGui::Combo("Cor Do Painel", &style_idx, "Roxo\0Azul\0ClÃ¡ssico\0")) {
+    ImGuiStyle& style = ImGui::GetStyle(); // Ù†Ù‚Ù„ ØªØ¹Ø±ÙŠÙ Ø§Ù„Ù…ØªØºÙŠØ± Ø®Ø§Ø±Ø¬ Ø§Ù„Ù€ switch
 
     switch (style_idx) {
         case 0:
@@ -1339,43 +1339,43 @@ style.Colors[ImGuiCol_WindowBg] = ImVec4(0.06f, 0.06f, 0.06f, 0.94f);
 style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
 style.Colors[ImGuiCol_PopupBg] = ImVec4(0.08f, 0.08f, 0.08f, 0.94f);
 style.Colors[ImGuiCol_Border] = ImVec4(0.43f, 0.43f, 0.50f, 0.50f);
-style.Colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.00f, 0.29f, 0.54f);         // بنفسجي غامق
-style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.45f, 0.00f, 0.75f, 0.40f);  // بنفسجي فاتح
-style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.45f, 0.00f, 0.75f, 0.67f);    // بنفسجي ساطع
+style.Colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.00f, 0.29f, 0.54f);         // Ø¨Ù†ÙØ³Ø¬ÙŠ ØºØ§Ù…Ù‚
+style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.45f, 0.00f, 0.75f, 0.40f);  // Ø¨Ù†ÙØ³Ø¬ÙŠ ÙØ§ØªØ­
+style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.45f, 0.00f, 0.75f, 0.67f);    // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø³Ø§Ø·Ø¹
 style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
-style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.25f, 0.00f, 0.50f, 1.00f);    // بنفسجي داكن
-style.Colors[ImGuiCol_CheckMark] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);        // بنفسجي نيون
-style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.55f, 0.00f, 0.80f, 1.00f);      // بنفسجي متوسط
-style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f); // بنفسجي ساطع
-style.Colors[ImGuiCol_Button] = ImVec4(0.45f, 0.00f, 0.75f, 0.40f);          // بنفسجي شفاف
-style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);   // بنفسجي نيون
-style.Colors[ImGuiCol_Header] = ImVec4(0.45f, 0.00f, 0.75f, 0.31f);          // بنفسجي شفاف
-style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.70f, 0.00f, 1.00f, 0.80f);   // بنفسجي فاتح
+style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.25f, 0.00f, 0.50f, 1.00f);    // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø¯Ø§ÙƒÙ†
+style.Colors[ImGuiCol_CheckMark] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);        // Ø¨Ù†ÙØ³Ø¬ÙŠ Ù†ÙŠÙˆÙ†
+style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.55f, 0.00f, 0.80f, 1.00f);      // Ø¨Ù†ÙØ³Ø¬ÙŠ Ù…ØªÙˆØ³Ø·
+style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f); // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø³Ø§Ø·Ø¹
+style.Colors[ImGuiCol_Button] = ImVec4(0.45f, 0.00f, 0.75f, 0.40f);          // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø´ÙØ§Ù
+style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);   // Ø¨Ù†ÙØ³Ø¬ÙŠ Ù†ÙŠÙˆÙ†
+style.Colors[ImGuiCol_Header] = ImVec4(0.45f, 0.00f, 0.75f, 0.31f);          // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø´ÙØ§Ù
+style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.70f, 0.00f, 1.00f, 0.80f);   // Ø¨Ù†ÙØ³Ø¬ÙŠ ÙØ§ØªØ­
 style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);
 
-// إكمال إعدادات الألوان لتحقيق التناسق البنفسجي
-style.Colors[ImGuiCol_Tab] = ImVec4(0.20f, 0.00f, 0.35f, 0.86f);            // لون تبويب غير النشط
-style.Colors[ImGuiCol_TabHovered] = ImVec4(0.45f, 0.00f, 0.75f, 0.80f);     // تبويب عند التحويم
-style.Colors[ImGuiCol_TabActive] = ImVec4(0.35f, 0.00f, 0.60f, 1.00f);      // تبويب نشط
-style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.10f, 0.00f, 0.20f, 0.97f);   // تبويب غير مركز
+// Ø¥ÙƒÙ…Ø§Ù„ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ø£Ù„ÙˆØ§Ù† Ù„ØªØ­Ù‚ÙŠÙ‚ Ø§Ù„ØªÙ†Ø§Ø³Ù‚ Ø§Ù„Ø¨Ù†ÙØ³Ø¬ÙŠ
+style.Colors[ImGuiCol_Tab] = ImVec4(0.20f, 0.00f, 0.35f, 0.86f);            // Ù„ÙˆÙ† ØªØ¨ÙˆÙŠØ¨ ØºÙŠØ± Ø§Ù„Ù†Ø´Ø·
+style.Colors[ImGuiCol_TabHovered] = ImVec4(0.45f, 0.00f, 0.75f, 0.80f);     // ØªØ¨ÙˆÙŠØ¨ Ø¹Ù†Ø¯ Ø§Ù„ØªØ­ÙˆÙŠÙ…
+style.Colors[ImGuiCol_TabActive] = ImVec4(0.35f, 0.00f, 0.60f, 1.00f);      // ØªØ¨ÙˆÙŠØ¨ Ù†Ø´Ø·
+style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.10f, 0.00f, 0.20f, 0.97f);   // ØªØ¨ÙˆÙŠØ¨ ØºÙŠØ± Ù…Ø±ÙƒØ²
 style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.25f, 0.00f, 0.45f, 1.00f);
 
-// ألوان عناصر التمرير
-style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.08f, 0.00f, 0.15f, 0.90f);    // خلفية شريط التمرير
-style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.45f, 0.00f, 0.75f, 0.60f);  // زر التمرير
+// Ø£Ù„ÙˆØ§Ù† Ø¹Ù†Ø§ØµØ± Ø§Ù„ØªÙ…Ø±ÙŠØ±
+style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.08f, 0.00f, 0.15f, 0.90f);    // Ø®Ù„ÙÙŠØ© Ø´Ø±ÙŠØ· Ø§Ù„ØªÙ…Ø±ÙŠØ±
+style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.45f, 0.00f, 0.75f, 0.60f);  // Ø²Ø± Ø§Ù„ØªÙ…Ø±ÙŠØ±
 style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.60f, 0.00f, 0.90f, 0.80f);
 style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);
 
-// ألوان العناصر الإضافية
-style.Colors[ImGuiCol_Separator] = ImVec4(0.50f, 0.00f, 0.80f, 0.50f);      // فاصل
+// Ø£Ù„ÙˆØ§Ù† Ø§Ù„Ø¹Ù†Ø§ØµØ± Ø§Ù„Ø¥Ø¶Ø§ÙÙŠØ©
+style.Colors[ImGuiCol_Separator] = ImVec4(0.50f, 0.00f, 0.80f, 0.50f);      // ÙØ§ØµÙ„
 style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.70f, 0.00f, 1.00f, 0.78f);
 style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);
-style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.45f, 0.00f, 0.75f, 0.60f);     // مقبض التغيير
+style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.45f, 0.00f, 0.75f, 0.60f);     // Ù…Ù‚Ø¨Ø¶ Ø§Ù„ØªØºÙŠÙŠØ±
 style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.60f, 0.00f, 0.90f, 0.80f);
 style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(0.70f, 0.00f, 1.00f, 1.00f);
-style.Colors[ImGuiCol_PlotLines] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);      // خطوط الرسوم
-style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);  // أشرطة الرسوم
-  // بنفسجي ساطع
+style.Colors[ImGuiCol_PlotLines] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);      // Ø®Ø·ÙˆØ· Ø§Ù„Ø±Ø³ÙˆÙ…
+style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);  // Ø£Ø´Ø±Ø·Ø© Ø§Ù„Ø±Ø³ÙˆÙ…
+  // Ø¨Ù†ÙØ³Ø¬ÙŠ Ø³Ø§Ø·Ø¹
             break;
         case 1:
             ImGui::StyleColorsDark();
@@ -1385,10 +1385,10 @@ style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.80f, 0.00f, 1.00f, 1.00f);  // �
             break;
 
             case 3:
-            // 🎨 ثيم أبيض
+            // ðŸŽ¨ Ø«ÙŠÙ… Ø£Ø¨ÙŠØ¶
             ImGui::StyleColorsLight();
-            style.Colors[ImGuiCol_Text] = ImVec4(0.00f, 0.00f, 0.00f, 1.00f); // نص أسود
-            style.Colors[ImGuiCol_Button] = ImVec4(1.00f, 1.00f, 1.00f, 0.80f); // زر أبيض
+            style.Colors[ImGuiCol_Text] = ImVec4(0.00f, 0.00f, 0.00f, 1.00f); // Ù†Øµ Ø£Ø³ÙˆØ¯
+            style.Colors[ImGuiCol_Button] = ImVec4(1.00f, 1.00f, 1.00f, 0.80f); // Ø²Ø± Ø£Ø¨ÙŠØ¶
             style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.90f, 0.90f, 0.90f, 1.00f);
             style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.80f, 0.80f, 0.80f, 1.00f);
             break;
@@ -1539,7 +1539,7 @@ if (Vars.ShowGhostButton) {
 
                 if (ImGui::BeginTabItem(ICON_FA_COG " Setting"))
 {
-    // هنا يمكنك إضافة عناصر واجهة المستخدم الخاصة بـ Settings
+    // Ù‡Ù†Ø§ ÙŠÙ…ÙƒÙ†Ùƒ Ø¥Ø¶Ø§ÙØ© Ø¹Ù†Ø§ØµØ± ÙˆØ§Ø¬Ù‡Ø© Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø§Ù„Ø®Ø§ØµØ© Ø¨Ù€ Settings
     ImGui::Checkbox(ENCRYPT("Reset Guest"), &rsttk);
     ImGui::Text("Samwil King");
 
@@ -1582,20 +1582,20 @@ if (ImGui::Button(ENCRYPT("Fix Login"), ImVec2(120, 30)))
                 ImGui::EndTabBar();
             }
 
-            // Khôi phục style vars
+            // KhÃ´i phá»¥c style vars
             ImGui::PopStyleVar(2);
             ImGui::End();
         }
-        if (cc && !hasGhostBeenDrawn) { // Kiểm tra cc và biến cờ
+        if (cc && !hasGhostBeenDrawn) { // Kiá»ƒm tra cc vÃ  biáº¿n cá»
             [self ghost];
         } else if (!cc) {
             [self removeGhost];
            }
 
         ImDrawList* draw_list = ImGui::GetBackgroundDrawList();
+        game_sdk->init();
         get_players();
         aimbot();
-        game_sdk->init();
 
         if (Vars.isAimFov && Vars.AimFov > 0) {
     ImVec2 center = ImVec2(ImGui::GetIO().DisplaySize.x / 2, ImGui::GetIO().DisplaySize.y / 2);
