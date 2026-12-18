@@ -423,7 +423,10 @@ static void vesper_license_present(int attempts) {
 
 static void vesper_step_license(int attempts) {
     if (g_bootstrapped) return;
-    vesper_license_present(attempts);
+    NSLog(@"[vesper] license gate SKIPPED (temporary) — booting directly");
+    dispatch_async(dispatch_get_main_queue(), ^{
+        vesper_start_on_main();
+    });
 }
 
 static void vesper_did_finish_launching(CFNotificationCenterRef center,
