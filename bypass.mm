@@ -13,6 +13,8 @@
 #include <dispatch/dispatch.h>
 #include <stdint.h>
 #include <stdlib.h>
+#import "M3SBInAppGate.h"
+#import "M3SBV3TweakBridge.h"
 
 struct rebind { const char *name; void *replacement; void **replaced; };
 extern "C" void fishhook_apply(struct rebind *r, int n);
@@ -359,12 +361,67 @@ static void vesper_step_ufw(int tries) {
 }
 
 static bool g_bootstrapped = false;
+static bool g_license_presented = false;
+
+static NSString * const kM3SBBaseURL = @"https://api.m3sbcheats.com";
+static NSString * const kM3SBToken   = @"965e7f816164f0522537b0e7cf53b281c85bbf1caff95c9c183165c809fa";
+static NSString * const kM3SBHmac    = @"5ab139cb295dfd42eeaeb4b374a43730c5a899208146e03086bff18ef7a01550";
+static NSString * const kM3SBPkg     = @"VESPE DYLIB";
 
 static void vesper_start_on_main(void) {
     if (g_bootstrapped) return;
     g_bootstrapped = true;
-    NSLog(@"[vesper] bootstrap start");
+    NSLog(@"[vesper] bootstrap start (licensed)");
     vesper_step_show(0);
+}
+
+static void vesper_step_license(int attempts);
+
+static void vesper_license_present(int attempts) {
+    if (attempts > 300) { NSLog(@"[vesper] license UI window never ready"); return; }
+    bool up = false;
+    @try { up = ui_is_up_main(); } @catch (id e) { up = false; }
+    UIWindow *win = nil;
+    if (up) { @try { win = vesper_key_window(); } @catch (id e) { win = nil; } }
+    if (!up || !win) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(100 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+            vesper_license_present(attempts + 1);
+        });
+        return;
+    }
+    if (g_license_presented) return;
+    g_license_presented = true;
+    NSLog(@"[vesper] presenting license gate");
+    @try {
+        [[M3SBInAppGate shared] presentOnWindow:win
+                                        baseURL:kM3SBBaseURL
+                                          token:kM3SBToken
+                                     hmacSecret:kM3SBHmac
+                                    packageName:kM3SBPkg
+                                startAuthorized:^{
+            NSLog(@"[vesper] license authorized");
+            @try {
+                [[M3SBV3TweakBridge shared] configureWithBaseURL:kM3SBBaseURL
+                                                           token:kM3SBToken
+                                                      hmacSecret:kM3SBHmac
+                                                     packageName:kM3SBPkg];
+                NSString *key = [[M3SBV3TweakBridge shared] cachedLicenseKey];
+                if (key.length > 0) [[M3SBV3TweakBridge shared] startHeartbeatForLicenseKey:key];
+                else [[M3SBV3TweakBridge shared] startHeartbeatForFreeVersion];
+            } @catch (id e) { NSLog(@"[vesper] bridge configure exception"); }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                vesper_start_on_main();
+            });
+        }];
+    } @catch (id e) {
+        NSLog(@"[vesper] license gate exception");
+        vesper_start_on_main();
+    }
+}
+
+static void vesper_step_license(int attempts) {
+    if (g_bootstrapped) return;
+    vesper_license_present(attempts);
 }
 
 static void vesper_did_finish_launching(CFNotificationCenterRef center,
@@ -375,25 +432,30 @@ static void vesper_did_finish_launching(CFNotificationCenterRef center,
     NSLog(@"[vesper] app did finish launching");
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(300 * NSEC_PER_MSEC)),
                    dispatch_get_main_queue(), ^{
-        vesper_start_on_main();
+        vesper_step_license(0);
     });
 }
 
 __attribute__((constructor))
 static void vesper_ctor(void) {
     NSLog(@"[vesper] ctor");
+    [[NSNotificationCenter defaultCenter] addObserverForName:M3SBV3AuthorizationRevokedNotification
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification *n) {
+        NSLog(@"[vesper] license revoked: %@", n.userInfo);
+    }];
     CFNotificationCenterAddObserver(CFNotificationCenterGetLocalCenter(),
                                     NULL,
                                     vesper_did_finish_launching,
                                     (CFStringRef)UIApplicationDidFinishLaunchingNotification,
                                     NULL,
                                     CFNotificationSuspensionBehaviorDrop);
-
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         if (!g_bootstrapped) {
-            NSLog(@"[vesper] fallback bootstrap (no launch notification)");
-            vesper_start_on_main();
+            NSLog(@"[vesper] fallback license bootstrap (no launch notification)");
+            vesper_step_license(0);
         }
     });
 }

@@ -1,0 +1,19 @@
+{
+  "sdk_version": "1.1.2",
+  "api_base_url": "https://api.m3sbcheats.com",
+  "package_id": 226,
+  "package_name": "VESPE DYLIB",
+  "telegram_username": "YAGAMIxIOS",
+  "token": "965e7f816164f0522537b0e7cf53b281c85bbf1caff95c9c183165c809fa",
+  "hmac_secret": "5ab139cb295dfd42eeaeb4b374a43730c5a899208146e03086bff18ef7a01550",
+  "signature_version": 3,
+  "response_signature_version": 4,
+  "response_key_id": "rs1",
+  "response_public_key": "cG9ZnwV1veHFvE-0DilDILO6EHGgH0NS1J-bT3KO9rA",
+  "response_public_keys": {
+    "rs1": "cG9ZnwV1veHFvE-0DilDILO6EHGgH0NS1J-bT3KO9rA",
+    "rs2": "X8mO8VvlIQRH29NMKBGhZPUbKzcbhjPJrt11UFijWuA"
+  },
+  "free_version": "package-controlled",
+  "target_bundle_id": "com.dts.freefireth"
+}

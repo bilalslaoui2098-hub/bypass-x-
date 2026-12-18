@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.dts.freefireth</string>
+<key>M3SBAPIBaseURL</key><string>https://api.m3sbcheats.com</string>
+<key>M3SBPackageID</key><integer>226</integer>
+<key>M3SBPackageName</key><string>VESPE DYLIB</string>
+<key>M3SBPackageToken</key><string>965e7f816164f0522537b0e7cf53b281c85bbf1caff95c9c183165c809fa</string>
+<key>M3SBHMACSecret</key><string>5ab139cb295dfd42eeaeb4b374a43730c5a899208146e03086bff18ef7a01550</string>
+<key>M3SBSignatureVersion</key><integer>3</integer>
+<key>M3SBSDKVersion</key><string>1.1.2</string>
+<key>M3SBFreeVersionPolicy</key><string>package-controlled</string>
+</dict></plist>
