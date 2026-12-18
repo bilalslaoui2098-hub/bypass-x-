@@ -352,7 +352,176 @@ static void swz_ddm_noop(id self, SEL _cmd) {
 }
 
 // --
+static int stack_has_vesper(void) { return 0; }
+// ===================== LAYER 5 =====================
+#include <dlfcn.h>
+#include <sys/xattr.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <errno.h>
+#include <objc/runtime.h>
+#include <mach/mach.h>
+
+#ifndef ENOATTR
+#define ENOATTR 93
+#endif
+
+typedef const void *SecCodeRef5;
+typedef const void *SecStaticCodeRef5;
+typedef const void *SecRequirementRef5;
+typedef uint32_t SecCSFlags5;
+typedef int32_t OSStatus5;
+#define errSecSuccess5 0
+
+static int (*o5_lxstat)(const char *, struct stat *) = NULL;
+static int h5_lxstat(const char *p, struct stat *b) {
+    if (p && is_suspicious(p)) { errno = ENOENT; return -1; }
+    return o5_lxstat ? o5_lxstat(p, b) : -1;
+}
+static int (*o5_faccessat)(int, const char *, int, int) = NULL;
+static int h5_faccessat(int fd, const char *p, int m, int fl) {
+    if (p && is_suspicious(p)) { errno = ENOENT; return -1; }
+    return o5_faccessat ? o5_faccessat(fd, p, m, fl) : -1;
+}
+static ssize_t (*o5_readlink)(const char *, char *, size_t) = NULL;
+static ssize_t h5_readlink(const char *p, char *buf, size_t sz) {
+    if (p && (strstr(p, "/var/jb") || is_suspicious(p))) { errno = ENOENT; return -1; }
+    return o5_readlink ? o5_readlink(p, buf, sz) : -1;
+}
+static ssize_t (*o5_getxattr)(const char *, const char *, void *, size_t, uint32_t, int) = NULL;
+static ssize_t h5_getxattr(const char *p, const char *n, void *v, size_t sz, uint32_t pos, int opts) {
+    if (p && is_suspicious(p)) { errno = ENOATTR; return -1; }
+    return o5_getxattr ? o5_getxattr(p, n, v, sz, pos, opts) : -1;
+}
+static ssize_t (*o5_listxattr)(const char *, char *, size_t, int) = NULL;
+static ssize_t h5_listxattr(const char *p, char *buf, size_t sz, int opts) {
+    if (p && is_suspicious(p)) { errno = ENOATTR; return -1; }
+    return o5_listxattr ? o5_listxattr(p, buf, sz, opts) : -1;
+}
+
+static int (*o5_objc_getClassList)(Class *, int) = NULL;
+static int h5_objc_getClassList(Class *buf, int cnt) {
+    int n = o5_objc_getClassList ? o5_objc_getClassList(buf, cnt) : 0;
+    if (n <= 0 || !buf || cnt <= 0) return n;
+    if (stack_has_vesper()) return n;
+    int out = 0;
+    for (int i = 0; i < n; i++) {
+        Class c = buf[i];
+        if (!c) continue;
+        const char *img = o5_class_getImageName ? o5_class_getImageName(c) : NULL;
+        if (img && (strstr(img, "vesper") || strstr(img, "shield"))) continue;
+        if (out != i) buf[out] = c;
+        out++;
+    }
+    return out;
+}
+
+static id (*o5_objc_getClass)(const char *) = NULL;
+static id h5_objc_getClass(const char *name) {
+    if (!name) return NULL;
+    if (!stack_has_vesper()) {
+        if (strstr(name, "Vesper") || strstr(name, "Shield") ||
+            strstr(name, "VESPER") || strstr(name, "SHIELD")) return NULL;
+    }
+    return o5_objc_getClass ? o5_objc_getClass(name) : NULL;
+}
+
+static const char *(*o5_class_getImageName)(Class) = NULL;
+static const char *h5_class_getImageName(Class cls) {
+    const char *n = o5_class_getImageName ? o5_class_getImageName(cls) : NULL;
+    if (!stack_has_vesper() && n && (strstr(n, "vesper") || strstr(n, "shield"))) return NULL;
+    return n;
+}
+
+static OSStatus5 (*o5_SecCodeCheckValidity)(SecCodeRef5, SecCSFlags5, SecRequirementRef5) = NULL;
+static OSStatus5 h5_SecCodeCheckValidity(SecCodeRef5 c, SecCSFlags5 f, SecRequirementRef5 r) {
+    (void)c; (void)f; (void)r;
+    return errSecSuccess5;
+}
+static OSStatus5 (*o5_SecStaticCodeCheckValidity)(SecStaticCodeRef5, SecCSFlags5, SecRequirementRef5) = NULL;
+static OSStatus5 h5_SecStaticCodeCheckValidity(SecStaticCodeRef5 c, SecCSFlags5 f, SecRequirementRef5 r) {
+    (void)c; (void)f; (void)r;
+    return errSecSuccess5;
+}
+
+static int (*o5_getaddrinfo)(const char *, const char *, const struct addrinfo *, struct addrinfo **) = NULL;
+static int h5_getaddrinfo(const char *node, const char *svc, const struct addrinfo *hints, struct addrinfo **res) {
+    if (node && strstr(node, "datadome")) return EAI_NONAME;
+    return o5_getaddrinfo ? o5_getaddrinfo(node, svc, hints, res) : EAI_FAIL;
+}
+
+static id (*o5_dataTaskWithURL)(id, SEL, NSURL *, id) = NULL;
+static id h5_dataTaskWithURL(id self, SEL _cmd, NSURL *url, id cb) {
+    if (url && [url.host.lowercaseString containsString:@"datadome"]) {
+        NSURL *local = [NSURL URLWithString:@"http://127.0.0.1:1/blocked"];
+        return o5_dataTaskWithURL ? o5_dataTaskWithURL(self, _cmd, local, cb) : nil;
+    }
+    return o5_dataTaskWithURL ? o5_dataTaskWithURL(self, _cmd, url, cb) : nil;
+}
+
+static id (*o5_dataTaskWithReq)(id, SEL, NSURLRequest *, id) = NULL;
+static id h5_dataTaskWithReq(id self, SEL _cmd, NSURLRequest *req, id cb) {
+    if (req && [req.URL.host.lowercaseString containsString:@"datadome"]) {
+        NSURL *local = [NSURL URLWithString:@"http://127.0.0.1:1/blocked"];
+        NSURLRequest *r2 = [NSURLRequest requestWithURL:local];
+        return o5_dataTaskWithReq ? o5_dataTaskWithReq(self, _cmd, r2, cb) : nil;
+    }
+    return o5_dataTaskWithReq ? o5_dataTaskWithReq(self, _cmd, req, cb) : nil;
+}
+
+static NSArray *(*o5_mountedVolumes)(id, SEL, NSArray *, NSUInteger) = NULL;
+static NSArray *h5_mountedVolumes(id self, SEL _cmd, NSArray *keys, NSUInteger opts) {
+    NSArray *a = o5_mountedVolumes ? o5_mountedVolumes(self, _cmd, keys, opts) : nil;
+    if (!a) return a;
+    NSMutableArray *o = [NSMutableArray arrayWithCapacity:a.count];
+    for (NSURL *u in a) {
+        if (u && [u.path rangeOfString:@"/var/jb"].location == NSNotFound) [o addObject:u];
+    }
+    return o;
+}
+
+static id (*o5_bundleWithPath)(id, SEL, NSString *) = NULL;
+static id h5_bundleWithPath(id self, SEL _cmd, NSString *p) {
+    if (p && is_suspicious([p UTF8String])) return nil;
+    return o5_bundleWithPath ? o5_bundleWithPath(self, _cmd, p) : nil;
+}
+
+static void shield5_init(void) {
+    static int done = 0;
+    if (done) return;
+    done = 1;
+
+    if (!o5_objc_getClassList) o5_objc_getClassList = (int (*)(Class *, int))dlsym(RTLD_DEFAULT, "objc_getClassList");
+    if (!o5_objc_getClass) o5_objc_getClass = (id (*)(const char *))dlsym(RTLD_DEFAULT, "objc_getClass");
+    if (!o5_class_getImageName) o5_class_getImageName = (const char *(*)(Class))dlsym(RTLD_DEFAULT, "class_getImageName");
+    if (!o5_getaddrinfo) o5_getaddrinfo = (int (*)(const char *, const char *, const struct addrinfo *, struct addrinfo **))dlsym(RTLD_DEFAULT, "getaddrinfo");
+    if (!o5_SecCodeCheckValidity) o5_SecCodeCheckValidity = (OSStatus5(*)(SecCodeRef5,SecCSFlags5,SecRequirementRef5))dlsym(RTLD_DEFAULT, "SecCodeCheckValidity");
+    if (!o5_SecStaticCodeCheckValidity) o5_SecStaticCodeCheckValidity = (OSStatus5(*)(SecStaticCodeRef5,SecCSFlags5,SecRequirementRef5))dlsym(RTLD_DEFAULT, "SecStaticCodeCheckValidity");
+
+    Class nsurls = NSClassFromString(@"NSURLSession");
+    if (nsurls) {
+        Method m = class_getInstanceMethod(nsurls, @selector(dataTaskWithURL:completionHandler:));
+        if (m) { o5_dataTaskWithURL = (id(*)(id,SEL,NSURL*,id))method_getImplementation(m); method_setImplementation(m, (IMP)h5_dataTaskWithURL); }
+        Method m2 = class_getInstanceMethod(nsurls, @selector(dataTaskWithRequest:completionHandler:));
+        if (m2) { o5_dataTaskWithReq = (id(*)(id,SEL,NSURLRequest*,id))method_getImplementation(m2); method_setImplementation(m2, (IMP)h5_dataTaskWithReq); }
+    }
+
+    Class fm = [NSFileManager class];
+    if (fm) {
+        Method m = class_getInstanceMethod(fm, @selector(mountedVolumeURLsIncludingResourceValuesForKeys:options:));
+        if (m) { o5_mountedVolumes = (NSArray*(*)(id,SEL,NSArray*,NSUInteger))method_getImplementation(m); method_setImplementation(m, (IMP)h5_mountedVolumes); }
+    }
+
+    Class nb = [NSBundle class];
+    if (nb) {
+        Method m = class_getClassMethod(nb, @selector(bundleWithPath:));
+        if (m) { o5_bundleWithPath = (id(*)(id,SEL,NSString*))method_getImplementation(m); method_setImplementation(m, (IMP)h5_bundleWithPath); }
+    }
+}
+// =================== END LAYER 5 ===================
 static void install_swizzles(void) {
+    shield5_init();
     Class fm = [NSFileManager class];
     if (fm) {
         Method m = class_getInstanceMethod(fm, @selector(fileExistsAtPath:));
