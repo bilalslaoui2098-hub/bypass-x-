@@ -168,9 +168,9 @@ bool original_sigcheck2(void){ return true; }
 bool original_sigcheck3(void){ return true; }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// DataDome evasion — hide cheat artifacts from fingerprint
-// ═══════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// DataDome evasion â€” hide cheat artifacts from fingerprint
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 #include <sys/sysctl.h>
 #include <sys/ptrace.h>
 
@@ -248,6 +248,101 @@ static NSURL *swz_bundleURLForRes(id self, SEL _cmd, NSString *name, NSString *e
     if (r && is_suspicious([[r path] UTF8String])) return nil;
     return r;
 }
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═══════════════════════════════════════════════════════════════
+// Layer 2 anti-detection
+// ═══════════════════════════════════════════════════════════════
+#include <sys/mount.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <strings.h>
+
+static char* (*orig_getenv)(const char*) = NULL;
+static char* hooked_getenv(const char *name) {
+    if (!name) return NULL;
+    if (strncmp(name, "DYLD_", 5) == 0) return NULL;
+    if (strcmp(name, "__MallocStackTrace") == 0) return NULL;
+    if (strcmp(name, "NSUnbufferedIO") == 0) return NULL;
+    if (strcmp(name, "LIBDISPATCH_COOPERATIVE_POOL_STRICT") == 0) return NULL;
+    if (!orig_getenv) return NULL;
+    return orig_getenv(name);
+}
+
+static int (*orig_setenv)(const char*, const char*, int) = NULL;
+static int hooked_setenv(const char *name, const char *val, int overwrite) {
+    (void)name; (void)val; (void)overwrite;
+    return 0; // pretend success, don't touch env
+}
+
+static int (*orig_access)(const char*, int) = NULL;
+static int hooked_access(const char *path, int mode) {
+    if (is_suspicious(path)) return -1;
+    if (!orig_access) return -1;
+    return orig_access(path, mode);
+}
+
+static int (*orig_statfs)(const char*, struct statfs*) = NULL;
+static int hooked_statfs(const char *path, struct statfs *buf) {
+    if (!orig_statfs) return -1;
+    int rv = orig_statfs(path, buf);
+    if (rv == 0 && buf) {
+        // strip MNT_ROOTFS flag for rootless jailbreak check
+        buf->f_flags |= MNT_ROOTFS;
+    }
+    return rv;
+}
+
+static pid_t (*orig_fork)(void) = NULL;
+static pid_t hooked_fork(void) {
+    return -1;
+}
+
+static int (*orig_getifaddrs)(struct ifaddrs **) = NULL;
+static int hooked_getifaddrs(struct ifaddrs **ifap) {
+    if (!orig_getifaddrs) return -1;
+    int rv = orig_getifaddrs(ifap);
+    if (rv == 0 && ifap && *ifap) {
+        // rename utun* interfaces to lo0 so VPN/tunnel checks miss them
+        for (struct ifaddrs *cur = *ifap; cur; cur = cur->ifa_next) {
+            if (cur->ifa_name && strncmp(cur->ifa_name, "utun", 4) == 0) {
+                strncpy(cur->ifa_name, "lo0", IFNAMSIZ - 1);
+                cur->ifa_name[IFNAMSIZ - 1] = 0;
+            }
+        }
+    }
+    return rv;
+}
+
+// UIApplication openURL: — reject jailbreak URL schemes
+static BOOL (*orig_openURL1)(id, SEL, NSURL *, NSDictionary *, id) = NULL;
+static BOOL swz_openURL1(id self, SEL _cmd, NSURL *url, NSDictionary *opts, id completion) {
+    if (url) {
+        NSString *s = url.absoluteString.lowercaseString;
+        if ([s hasPrefix:@"cydia:"] || [s hasPrefix:@"sileo:"] || [s hasPrefix:@"zbra:"] ||
+            [s hasPrefix:@"filza:"] || [s hasPrefix:@"undecimus:"] || [s hasPrefix:@"activator:"]) {
+            return NO;
+        }
+    }
+    return orig_openURL1 ? orig_openURL1(self, _cmd, url, opts, completion) : NO;
+}
+static BOOL (*orig_openURL2)(id, SEL, NSURL *, id) = NULL;
+static BOOL swz_openURL2(id self, SEL _cmd, NSURL *url, id completion) {
+    if (url) {
+        NSString *s = url.absoluteString.lowercaseString;
+        if ([s hasPrefix:@"cydia:"] || [s hasPrefix:@"sileo:"] || [s hasPrefix:@"zbra:"] ||
+            [s hasPrefix:@"filza:"] || [s hasPrefix:@"undecimus:"] || [s hasPrefix:@"activator:"]) {
+            return NO;
+        }
+    }
+    return orig_openURL2 ? orig_openURL2(self, _cmd, url, completion) : NO;
+}
+
+// DataDome SDK kill: +[NSObject(DataDome) ddm_applicationDidBecomeActive]
+static void swz_ddm_noop(id self, SEL _cmd) {
+    (void)self; (void)_cmd;
+    // no-op — DataDome foreground check never runs
+}
+
 // ═══════════════════════════════════════════════════════════════
 static void install_swizzles(void) {
     Class fm = [NSFileManager class];
@@ -308,6 +403,12 @@ extern "C" void integrity_install(void) {
         { "readdir",             (void *)hook_original_readdir,  (void **)&orig_readdir },
         { "closedir",            (void *)hook_original_closedir, (void **)&orig_closedir},
         { "dyld_get_image_name", (void *)hooked_dyld_img_name,   (void **)&orig_dyld_img_name},
+        { "getenv",              (void *)hooked_getenv,          (void **)&orig_getenv  },
+        { "setenv",              (void *)hooked_setenv,          (void **)&orig_setenv  },
+        { "access",              (void *)hooked_access,          (void **)&orig_access  },
+        { "statfs",              (void *)hooked_statfs,          (void **)&orig_statfs  },
+        { "fork",                (void *)hooked_fork,            (void **)&orig_fork    },
+        { "getifaddrs",          (void *)hooked_getifaddrs,      (void **)&orig_getifaddrs},
         { "sysctl",              (void *)hooked_sysctl,          (void **)&orig_sysctl  },
         { "ptrace",              (void *)hooked_ptrace,          (void **)&orig_ptrace  },
     };
@@ -531,7 +632,7 @@ static void vesper_license_present(int attempts) {
 
 static void vesper_step_license(int attempts) {
     if (g_bootstrapped) return;
-    NSLog(@"[vesper] license gate SKIPPED (temporary) â€” booting directly");
+    NSLog(@"[vesper] license gate SKIPPED (temporary) Ã¢â‚¬â€ booting directly");
     dispatch_async(dispatch_get_main_queue(), ^{
         vesper_start_on_main();
     });
