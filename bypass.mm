@@ -377,8 +377,6 @@ static void vesper_start_on_main(void) {
     vesper_step_show(0);
 }
 
-static void vesper_step_license(int attempts);
-
 static void vesper_license_present(int attempts) {
     if (attempts > 300) { NSLog(@"[vesper] license UI window never ready"); return; }
     bool up = false;
@@ -410,7 +408,9 @@ static void vesper_license_present(int attempts) {
                 NSString *key = [[M3SBV3TweakBridge shared] cachedLicenseKey];
                 if (key.length > 0) [[M3SBV3TweakBridge shared] startHeartbeatForLicenseKey:key];
                 else [[M3SBV3TweakBridge shared] startHeartbeatForFreeVersion];
-            } @catch (id e) { NSLog(@"[vesper] bridge configure exception"); }
+            } @catch (id e) {
+                NSLog(@"[vesper] bridge configure exception");
+            }
             dispatch_async(dispatch_get_main_queue(), ^{
                 vesper_start_on_main();
             });

@@ -171,14 +171,14 @@ enum EFireType {
 
         float FlySpeeed = 0.0f;
          float FlyHeigght = 0.0f;
-        bool InfiniteJump = false; // إضافة هذا المتغي
+        bool InfiniteJump = false; // Ø¥Ø¶Ø§ÙØ© Ù‡Ø°Ø§ Ø§Ù„Ù…ØªØºÙŠ
          bool TelekillSliderEnabled = false; 
-    float TeleX = 0.0f; // تأكد أن المدى في الـ UI هو 0-70
-    float TeleY = 0.0f; // تأكد أن المدى في الـ UI هو 0-70
+    float TeleX = 0.0f; // ØªØ£ÙƒØ¯ Ø£Ù† Ø§Ù„Ù…Ø¯Ù‰ ÙÙŠ Ø§Ù„Ù€ UI Ù‡Ùˆ 0-70
+    float TeleY = 0.0f; // ØªØ£ÙƒØ¯ Ø£Ù† Ø§Ù„Ù…Ø¯Ù‰ ÙÙŠ Ø§Ù„Ù€ UI Ù‡Ùˆ 0-70
 
 
-        bool Auto_Teleport = false; // تفعيل أو تعطيل التيلبورت التلقائي
-        int NewRound_CallCount = 0; // عداد الجولات
+        bool Auto_Teleport = false; // ØªÙØ¹ÙŠÙ„ Ø£Ùˆ ØªØ¹Ø·ÙŠÙ„ Ø§Ù„ØªÙŠÙ„Ø¨ÙˆØ±Øª Ø§Ù„ØªÙ„Ù‚Ø§Ø¦ÙŠ
+        int NewRound_CallCount = 0; // Ø¹Ø¯Ø§Ø¯ Ø§Ù„Ø¬ÙˆÙ„Ø§Øª
 
         float MaxDistance = 100.0f;
             Vector3 LockedPos = Vector3::zero(); 
@@ -191,7 +191,7 @@ enum EFireType {
             bool ShowddButton = false;
             int CurrentRoundCount = 0;
              bool AutoTelekillRound = false;
-             bool ShowMapLine = true; // لتفعيل/تعطيل الخط من القائمة
+             bool ShowMapLine = true; // Ù„ØªÙØ¹ÙŠÙ„/ØªØ¹Ø·ÙŠÙ„ Ø§Ù„Ø®Ø· Ù…Ù† Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©
              float flyHeighteezz = 0.0f;
              bool flyV39 = false; 
              bool fly3838 = false; 
@@ -203,8 +203,8 @@ enum EFireType {
 
         float FlyHeight = 18.5f;
         bool SmoothFly = false;
-        float flyHeightLimit = 15.0f; // الارتفاع المطلوب
-        float descentSpeed = 0.05f;   // سرعة الهبوط (كلما قل الرقم كان أبطأ)
+        float flyHeightLimit = 15.0f; // Ø§Ù„Ø§Ø±ØªÙØ§Ø¹ Ø§Ù„Ù…Ø·Ù„ÙˆØ¨
+        float descentSpeed = 0.05f;   // Ø³Ø±Ø¹Ø© Ø§Ù„Ù‡Ø¨ÙˆØ· (ÙƒÙ„Ù…Ø§ Ù‚Ù„ Ø§Ù„Ø±Ù‚Ù… ÙƒØ§Ù† Ø£Ø¨Ø·Ø£)
           bool SpeedHack = false;
           bool MagnetEnemy = false;
              float FlyHeighte = 5.0f; 
@@ -218,7 +218,7 @@ enum EFireType {
           Vector3 SavedMarkPos = {0,0,0};  
             bool ShowKillFeed = true;
                 ImVec4 MyNameColor = ImVec4(0.0f, 0.5f, 1.0f, 1.0f);
-            const char* CurrentWeaponName = "Desert Eagle"; // يمكن جلب هذا برمجياً لاحقاً
+            const char* CurrentWeaponName = "Desert Eagle"; // ÙŠÙ…ÙƒÙ† Ø¬Ù„Ø¨ Ù‡Ø°Ø§ Ø¨Ø±Ù…Ø¬ÙŠØ§Ù‹ Ù„Ø§Ø­Ù‚Ø§Ù‹
                 bool AirWalkVisible = false;
                      float AirHeightVisible = 180.0f;
                      float AirHeightVisibleauto = 180.0f;
@@ -286,6 +286,8 @@ game_sdk_t *game_sdk = new game_sdk_t();
 
 void game_sdk_t::init()
 {
+    static bool __inited = false; if (__inited) return; __inited = true;
+
     this->GetHp = (int (*)(void *))getRealOffset(oxo("0x05B93E38"));
     this->Curent_Match = (void *(*)())getRealOffset(oxo("0x05DB7F50"));
     this->GetLocalPlayer = (void *(*)(void *))getRealOffset(oxo("0x034CE240"));
@@ -903,7 +905,7 @@ void* GetEnemyByShortestDistance(void* localPlayer, void* match) {
     for (int i = 0; i < values.size(); i++) {
         void *enemy = values[i];
 
-        // شروط الاستبعاد الأساسية
+        // Ø´Ø±ÙˆØ· Ø§Ù„Ø§Ø³ØªØ¨Ø¹Ø§Ø¯ Ø§Ù„Ø£Ø³Ø§Ø³ÙŠØ©
         if (!enemy || enemy == localPlayer ||
             game_sdk->get_isLocalTeam(enemy) ||
             game_sdk->get_IsDieing(enemy))
@@ -1296,11 +1298,11 @@ if (Vars.TelekillSliderEnabled && local_player != nullptr)
         ImVec2 startPos = ImVec2(ImGui::GetIO().DisplaySize.x * 0.5f, 0.0f);
         ImVec2 endPos = ImVec2(rect.GetCenter().x, rect.Min.y);
 
-        // 1. رسم "التوهج" (Glow) - خطوط عريضة شفافة تعطي إحساس الضوء
-        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 40), 4.5f); // توهج خارجي عريض
-        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 80), 2.5f); // توهج داخلي متوسط
+        // 1. Ø±Ø³Ù… "Ø§Ù„ØªÙˆÙ‡Ø¬" (Glow) - Ø®Ø·ÙˆØ· Ø¹Ø±ÙŠØ¶Ø© Ø´ÙØ§ÙØ© ØªØ¹Ø·ÙŠ Ø¥Ø­Ø³Ø§Ø³ Ø§Ù„Ø¶ÙˆØ¡
+        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 40), 4.5f); // ØªÙˆÙ‡Ø¬ Ø®Ø§Ø±Ø¬ÙŠ Ø¹Ø±ÙŠØ¶
+        draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 80), 2.5f); // ØªÙˆÙ‡Ø¬ Ø¯Ø§Ø®Ù„ÙŠ Ù…ØªÙˆØ³Ø·
 
-        // 2. الخط الأساسي - أبيض ناصع جداً وقوي في المنتصف
+        // 2. Ø§Ù„Ø®Ø· Ø§Ù„Ø£Ø³Ø§Ø³ÙŠ - Ø£Ø¨ÙŠØ¶ Ù†Ø§ØµØ¹ Ø¬Ø¯Ø§Ù‹ ÙˆÙ‚ÙˆÙŠ ÙÙŠ Ø§Ù„Ù…Ù†ØªØµÙ
         draw_list->AddLine(startPos, endPos, ImColor(255, 255, 255, 255), 1.2f);
     }
                     
