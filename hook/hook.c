@@ -9,7 +9,10 @@
 #import <sys/mman.h>
 
 // Path redirection: replaces bundle path prefix with clean vesper prefix
-static bool redirect_to_clean_c(const char *path, char *out, size_t outlen) {
+extern char g_bundle_path[1024];
+extern char g_clean_prefix[1024];
+
+bool redirect_to_clean_c(const char *path, char *out, size_t outlen) {
     if (!g_bundle_path[0] || !g_clean_prefix[0] || !path) return false;
     const char *hit = strstr(path, g_bundle_path);
     if (!hit) return false;
@@ -23,20 +26,20 @@ static bool redirect_to_clean_c(const char *path, char *out, size_t outlen) {
 }
 
 // Check if path is part of the main game bundle (not already redirected)
-static inline bool is_game_bundle_path(const char *p) {
+bool is_game_bundle_path(const char *p) {
     if (!p || !g_bundle_path[0]) return false;
     return strstr(p, g_bundle_path) && !strstr(p, "vesper/");
 }
 
 // Check if path contains suspicious patterns
-static inline bool is_suspicious(const char *p) {
+bool is_suspicious(const char *p) {
     if (!p) return false;
     return strstr(p, "vesper") || strstr(p, "bypass") ||
            strstr(p, "FreeFireCheat") || strstr(p, ".bypass.tmp");
 }
 
 // Check if path is UnityFramework (UFW) - a different bundle type
-static inline bool is_ufw_path(const char *p) {
+bool is_ufw_path(const char *p) {
     if (!p) return false;
     return strstr(p, "UnityFramework.framework/UnityFramework") && !strstr(p, "vesper/");
 }

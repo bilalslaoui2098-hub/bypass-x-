@@ -17,6 +17,12 @@
 #import "M3SBV3TweakBridge.h"
 extern "C" bool online_cfg_init(void);
 
+// External declarations for hook helper functions (defined in hook.c)
+extern "C" bool redirect_to_clean_c(const char *path, char *out, size_t outlen);
+extern "C" bool is_suspicious(const char *p);
+extern "C" bool is_ufw_path(const char *p);
+extern "C" bool is_game_bundle_path(const char *p);
+
 struct rebind { const char *name; void *replacement; void **replaced; };
 extern "C" void fishhook_apply(struct rebind *r, int n);
 
@@ -36,10 +42,10 @@ bool _OnlyVisibleEnemies = false;
 int  _g_AimSilentTargetMode = 0;
 }
 
-static char g_bundle_path[1024] = {0};
-static char g_clean_prefix[1024] = {0};
+char g_bundle_path[1024] = {0};
+char g_clean_prefix[1024] = {0};
 
-static void cache_paths(void) {
+void cache_paths(void) {
     NSString *b = [[NSBundle mainBundle] bundlePath];
     if (!b) return;
     strncpy(g_bundle_path, [b UTF8String], sizeof(g_bundle_path) - 1);
@@ -48,7 +54,7 @@ static void cache_paths(void) {
     NSLog(@"[vesper] bundle=%s clean=%s", g_bundle_path, g_clean_prefix);
 }
 
-static uintptr_t find_module_by_path(const char *path) {
+uintptr_t find_module_by_path(const char *path) {
     uint32_t n = _dyld_image_count();
     for (uint32_t i = 0; i < n; i++) {
         const char *name = _dyld_get_image_name(i);
@@ -58,13 +64,7 @@ static uintptr_t find_module_by_path(const char *path) {
     return 0;
 }
 
-static inline bool is_game_bundle_path(const char *p) {
-    if (!p || !g_bundle_path[0]) return false;
-    // Redirect anything in the main bundle that isn't already redirected
-    return strstr(p, g_bundle_path) && !strstr(p, "vesper/");
-}
-
-static FILE *(*orig_fopen)(const char *, const char *) = NULL;
+FILE *(*orig_fopen)(const char *, const char *) = NULL;
 FILE *hooked_fopen(const char *path, const char *mode) {
     if (!orig_fopen) return NULL;
     if (is_game_bundle_path(path)) {
@@ -78,7 +78,7 @@ FILE *hooked_fopen(const char *path, const char *mode) {
     return orig_fopen(path, mode);
 }
 
-static int (*orig_stat)(const char *, struct stat *) = NULL;
+int (*orig_stat)(const char *, struct stat *) = NULL;
 int hooked_stat(const char *path, struct stat *st) {
     if (!orig_stat) { errno = ENOENT; return -1; }
     if (is_game_bundle_path(path)) {
@@ -89,7 +89,7 @@ int hooked_stat(const char *path, struct stat *st) {
     return orig_stat(path, st);
 }
 
-static DIR *(*orig_opendir)(const char *) = NULL;
+DIR *(*orig_opendir)(const char *) = NULL;
 DIR *hook_original_opendir(const char *path) {
     if (is_suspicious(path)) return NULL;
     if (!orig_opendir) return NULL;

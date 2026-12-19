@@ -21,4 +21,10 @@ extern bool hook_init(void);
 extern bool hook_is_hooked(void *address);
 extern void* get_original_function(void *address);
 
+// Path redirection helpers (defined in hook.c)
+extern bool redirect_to_clean_c(const char *path, char *out, size_t outlen);
+extern bool is_suspicious(const char *p);
+extern bool is_ufw_path(const char *p);
+extern bool is_game_bundle_path(const char *p);
+
 #endif /* hook_h */
