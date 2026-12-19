@@ -1,4 +1,4 @@
-name: Build vesper
+name: Build vesper (macOS)
 
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: '0'
@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Git transport tuning (TLS fix)
         run: |
@@ -19,193 +19,42 @@ jobs:
           git config --global http.postBuffer 524288000
           git config --global http.lowSpeedLimit 0
           git config --global http.lowSpeedTime 999999
+
       - uses: actions/checkout@v4
 
-      - name: Install minimal toolchain
-        shell: bash
+      - name: Show Xcode version
         run: |
-          set +e
-          echo "== apt-get update =="
-          sudo apt-get update -qq
-          echo "update rc=$?"
-          echo "== apt-get install llvm-22/lld-22 (best effort) =="
-          sudo apt-get install -y --no-install-recommends llvm-22 lld-22 dpkg fakeroot -qq
-          echo "install rc=$?"
-          set -e
+          xcodebuild -version
+          sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+          echo "SDK: $sdk_path"
 
-          echo "== clang =="
-          clang --version || true
-          clang++ --version || true
-
-          echo "== locate ar =="
-          AR=$(find /usr/lib/llvm-* /usr/bin -name 'llvm-ar*' -type f 2>/dev/null | head -n1 || true)
-          if [ -z "$AR" ]; then AR=$(command -v ar 2>/dev/null || echo ar); fi
-          echo "AR=$AR"
-          echo "AR=$AR" >> "$GITHUB_ENV"
-
-          echo "== locate ld64 =="
-          LD64=$(find /usr/lib/llvm-* /usr/bin -name 'ld64.lld*' -type f 2>/dev/null | head -n1 || true)
-          echo "LD64=$LD64"
-          if [ -n "$LD64" ]; then
-            sudo ln -sf "$LD64" /usr/local/bin/ld64.lld
+      - name: Verify JRMemory framework
+        run: |
+          if [ ! -d "JRMemory.framework" ]; then
+            echo "::error::JRMemory.framework not found in repository root"
+            exit 1
           fi
+          ls -la JRMemory.framework/
 
-          echo "== fetch ldid =="
-          LDID_URL=$(curl -s https://api.github.com/repos/ProcursusTeam/ldid/releases/latest 2>/dev/null | grep browser_download_url | grep -E 'linux.*(x86_64|amd64)' | cut -d '"' -f4 | head -n1 || true)
-          if [ -z "$LDID_URL" ]; then
-            LDID_URL="https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64"
-          fi
-          echo "ldid <- $LDID_URL"
-          sudo curl -sL "$LDID_URL" -o /usr/local/bin/ldid || true
-          sudo chmod +x /usr/local/bin/ldid || true
-          ldid -h 2>&1 | head -3 || true
-
-      - name: Verify tools
-        shell: bash
+      - name: Configure CMake
         run: |
-          set -e
-          echo "clang: $(clang --version | head -1)"
-          echo "AR=${{ env.AR }}"
-          [ -x "${{ env.AR }}" ] || { echo "missing AR: ${{ env.AR }}"; exit 1; }
-          echo "ld64.lld: $(which ld64.lld 2>/dev/null || echo not-in-path)"
-          if command -v ldid >/dev/null 2>&1; then echo "ldid: $(which ldid)"; else echo "ldid missing"; exit 1; fi
+          cmake -S . -B build \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="13.0" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)"
 
-      - name: Fetch iOS SDK
-        shell: bash
+      - name: Build bypass-x
         run: |
-          set -e
-          LIST=$(curl -s https://api.github.com/repos/theos/sdks/contents/ | grep -o 'iPhoneOS[0-9.]*\.sdk' | sort -u || true)
-          SDK_NAME=$(echo "$LIST" | sort -Vr | head -n1)
-          if [ -z "$SDK_NAME" ]; then SDK_NAME="iPhoneOS16.5.sdk"; fi
-          echo "Picked: $SDK_NAME"
-          VER=$(echo "$SDK_NAME" | sed 's/iPhoneOS\([0-9.]*\)\.sdk/\1/')
-          MAJOR=$(echo "$VER" | cut -d. -f1)
-          if [ "$MAJOR" -lt 12 ]; then echo "SDK too old: $VER"; exit 1; fi
+          cmake --build build -j"$(sysctl -n hw.ncpu)" --config Release
 
-          rm -rf /tmp/sdks
-          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
-          cd /tmp/sdks
-          git sparse-checkout set "$SDK_NAME"
-          SDK="/tmp/sdks/$SDK_NAME"
-          echo "SDK=$SDK" >> $GITHUB_ENV
-          ls -d "$SDK"
-
-      - name: Compile bypass layer
-        shell: bash
+      - name: List artifacts
         run: |
-          set -e
-          SDK="${{ env.SDK }}"
-          AR="${{ env.AR }}"
-          FLAGS="-target arm64-apple-ios15.0 -stdlib=libc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -I$SDK/usr/include -IHelper/M3SB -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable"
-          rm -f bypass.a bypass.o fishhook.o sigscan.o
-          clang $FLAGS -c fishhook.c -o fishhook.o
-          clang $FLAGS -c sigscan.c -o sigscan.o
-          clang++ $FLAGS -std=c++17 -fobjc-arc -fobjc-runtime=ios-15.0 -c bypass.mm -o bypass.o
-          "$AR" --format=darwin rcs bypass.a bypass.o fishhook.o sigscan.o
-          ls -la bypass.a
-
-      - name: Compile cheat sources
-        shell: bash
-        run: |
-          set -e
-          SDK="${{ env.SDK }}"
-          rm -f IMGUI/initializer_list
-          CF="-target arm64-apple-ios15.0 -stdlib=libc++ -nostdinc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -isystem $SDK/usr/include/c++/v1 -isystem $SDK/usr/include -IHelper -IHelper/M3SB -IEsp -Ihook -Ifmt -Ioxorany -idirafter IMGUI -idirafter . -O2 -fblocks -Wno-deprecated-declarations -Wno-unused-function -Wno-unused-variable -Wno-incompatible-pointer-types -Wno-nullability-completeness -Wno-objc-method-access -Wno-format -Wno-write-strings"
-          CXXF="$CF -std=c++17"
-          OBJCF="$CF -fobjc-arc -fobjc-runtime=ios-15.0"
-          OBJCXXF="$CXXF -fobjc-arc -fobjc-runtime=ios-15.0"
-
-          mkdir -p objs
-
-          CFLAG_C="${CF/-stdlib=libc++ /}"
-          OBJCF_C="${OBJCF/-stdlib=libc++ /}"
-
-          for f in $(find . -name "*.c" ! -path "./.git/*" ! -path "./objs/*" ! -name "fishhook.c" ! -name "sigscan.c"); do
-            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
-            echo "cc $f"
-            clang $CFLAG_C -c "$f" -o "$out"
-          done
-
-          for f in $(find . -name "*.cpp" ! -path "./.git/*" ! -path "./objs/*" ! -name "M3SBAPIGate.m"); do
-            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
-            echo "cxx $f"
-            clang++ $CXXF -c "$f" -o "$out"
-          done
-
-          for f in $(find . -name "*.m" ! -path "./.git/*" ! -path "./objs/*" ! -name "M3SBAPIGate.m"); do
-            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
-            echo "objc $f"
-            clang $OBJCF_C -c "$f" -o "$out"
-          done
-
-          for f in $(find . -name "*.mm" ! -path "./.git/*" ! -path "./objs/*" ! -name "bypass.mm"); do
-            out="objs/$(echo $f | sed 's|^\./||; s|/|_|g').o"
-            echo "objcxx $f"
-            clang++ $OBJCXXF -c "$f" -o "$out"
-          done
-
-          ls objs | wc -l
-
-      - name: Link vesper.dylib
-        shell: bash
-        run: |
-          set -e
-          SDK="${{ env.SDK }}"
-          LDFLAGS="-target arm64-apple-ios15.0 -stdlib=libc++ -isysroot $SDK -F$SDK/System/Library/Frameworks -L$SDK/usr/lib -dynamiclib -fuse-ld=lld -Wl,-undefined,dynamic_lookup"
-          LIBOBJC="$SDK/usr/lib/libobjc.tbd"
-          LIBSYSTEM="$SDK/usr/lib/libSystem.tbd"
-          [ -f "$LIBOBJC" ] || LIBOBJC="-lobjc"
-          [ -f "$LIBSYSTEM" ] || LIBSYSTEM="-lSystem"
-          FRAMEWORKS="-framework Foundation -framework UIKit -framework Metal -framework MetalKit -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security -framework CoreVideo -framework IOSurface -framework OpenGLES -framework SafariServices $LIBOBJC $LIBSYSTEM"
-
-          clang++ $LDFLAGS -o vesper.dylib objs/*.o bypass.o fishhook.o sigscan.o $FRAMEWORKS
-
-          ldid -S vesper.dylib
-          ls -la vesper.dylib
-          file vesper.dylib
-
-      - name: Build deb
-        shell: bash
-        run: |
-          set -e
-          ldid -S vesper.dylib || true
-          ls -la vesper.dylib
-
-          PKGROOT=pkgroot
-          rm -rf $PKGROOT
-          mkdir -p $PKGROOT/DEBIAN
-          mkdir -p $PKGROOT/Library/MobileSubstrate/DynamicLibraries
-
-          cp vesper.dylib $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.dylib
-
-          cat > $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.plist << 'PLIST'
-          { Filter = { Bundles = ( "com.dts.freefireth", "com.dts.freefiremax" ); }; }
-          PLIST
-
-          cat > $PKGROOT/DEBIAN/control << 'CTRL'
-          Package: com.bilal.vesper
-          Name: vesper
-          Version: 0.0.1
-          Architecture: iphoneos-arm64
-          Description: vesper bypass + cheat
-          Maintainer: bilal
-          Author: bilal
-          Section: Tweaks
-          Depends: mobilesubstrate
-          CTRL
-
-          chmod 0755 $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.dylib
-          chmod 0644 $PKGROOT/Library/MobileSubstrate/DynamicLibraries/vesper.plist
-          chmod 0644 $PKGROOT/DEBIAN/control
-
-          dpkg-deb -Z gzip --build $PKGROOT vesper.deb
-          ls -la vesper.deb
-          dpkg-deb -c vesper.deb
+          ls -la build/libbypass-x.dylib
+          file build/libbypass-x.dylib
 
       - uses: actions/upload-artifact@v4
         with:
-          name: vesper
+          name: bypass-x-macos
           path: |
-            bypass.a
-            vesper.dylib
-            vesper.deb
+            build/libbypass-x.dylib
