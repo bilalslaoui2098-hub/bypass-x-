@@ -2,7 +2,7 @@
 #import <mach/mach.h>
 #import <mach-o/dyld.h>
 #import <mach-o/nlist.h>
-#import <mach/swap.h>
+#import <mach/vm_protect.h>
 #import <stdlib.h>
 #import <string.h>
 #import <sys/mman.h>

@@ -1,6 +1,9 @@
 #ifndef hook_h
 #define hook_h
 
+#include <stdint.h>
+#include <stdbool.h>
+
 #define MAX_HOOKS 32
 
 typedef struct {
