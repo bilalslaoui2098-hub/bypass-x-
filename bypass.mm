@@ -58,33 +58,16 @@ static uintptr_t find_module_by_path(const char *path) {
     return 0;
 }
 
-static inline bool is_ufw_path(const char *p) {
-    if (!p) return false;
-    return strstr(p, "UnityFramework.framework/UnityFramework") && !strstr(p, "vesper/");
-}
-static inline bool is_suspicious(const char *p) {
-    if (!p) return false;
-    return strstr(p, "vesper") || strstr(p, "bypass") ||
-           strstr(p, "FreeFireCheat") || strstr(p, ".bypass.tmp");
-}
-
-static bool redirect_to_clean_c(const char *path, char *out, size_t outlen) {
-    if (!g_bundle_path[0] || !g_clean_prefix[0] || !path) return false;
-    const char *hit = strstr(path, g_bundle_path);
-    if (!hit) return false;
-    size_t prefix_len = (size_t)(hit - path);
-    size_t rest_len = strlen(hit + strlen(g_bundle_path));
-    if (prefix_len + strlen(g_clean_prefix) + rest_len + 1 >= outlen) return false;
-    memcpy(out, path, prefix_len);
-    strcpy(out + prefix_len, g_clean_prefix);
-    strcat(out, hit + strlen(g_bundle_path));
-    return true;
+static inline bool is_game_bundle_path(const char *p) {
+    if (!p || !g_bundle_path[0]) return false;
+    // Redirect anything in the main bundle that isn't already redirected
+    return strstr(p, g_bundle_path) && !strstr(p, "vesper/");
 }
 
 static FILE *(*orig_fopen)(const char *, const char *) = NULL;
 FILE *hooked_fopen(const char *path, const char *mode) {
     if (!orig_fopen) return NULL;
-    if (is_ufw_path(path)) {
+    if (is_game_bundle_path(path)) {
         char clean[2048];
         if (redirect_to_clean_c(path, clean, sizeof(clean))) {
             FILE *f = orig_fopen(clean, mode);
@@ -98,7 +81,7 @@ FILE *hooked_fopen(const char *path, const char *mode) {
 static int (*orig_stat)(const char *, struct stat *) = NULL;
 int hooked_stat(const char *path, struct stat *st) {
     if (!orig_stat) { errno = ENOENT; return -1; }
-    if (is_ufw_path(path)) {
+    if (is_game_bundle_path(path)) {
         char clean[2048];
         if (redirect_to_clean_c(path, clean, sizeof(clean))) return orig_stat(clean, st);
     }

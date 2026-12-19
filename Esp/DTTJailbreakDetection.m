@@ -1,6 +1,6 @@
 #import "JailbreakDetection.h"
 
-@implementation DTTJailbreakDetection
+@implementation JailbreakDetection
 
 + (BOOL)isJailbroken
 {

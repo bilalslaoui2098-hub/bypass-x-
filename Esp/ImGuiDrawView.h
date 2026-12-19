@@ -20,12 +20,9 @@ typedef struct {
     bool ShowNinjaButton;
     bool ShowBlamybanButton;
     bool ShowGhostButton;
-    bool isAimFov;
-    bool isGuestReset;  // NEW: Guest reset flag
 
     // Game mechanics
     float Aimbot;
-    float isAimFov;
     int AimWhen;
     int AimHitbox;
     int aimMode;
@@ -46,7 +43,6 @@ typedef struct {
     bool isGhost;
     bool isBlamyban;
     bool isFakeTelekill;
-    bool isGuestReset;  // Duplicate definition for consistency
 
 } VarsStruct;
 

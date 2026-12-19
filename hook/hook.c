@@ -13,15 +13,25 @@ static int hook_count = 0;
 
 // Read memory with protection handling
 static bool rmem(uintptr_t addr, void *buf, size_t size) {
-    // Try to read memory - on iOS we may need VM PROT_READ
+#ifdef __APPLE__
+    kern_return_t kr = vm_protect(mach_task_self(), (vm_address_t)addr, size, FALSE, VM_PROT_READ | VM_PROT_COPY);
+    if (kr != KERN_SUCCESS) return false;
+#endif
     memcpy(buf, (void*)addr, size);
     return true;
 }
 
 // Write memory with protection handling
 static bool wmem(uintptr_t addr, const void *buf, size_t size) {
-    // On iOS, we need to make memory writable
-    // Use vm_protect to change protection
+#ifdef __APPLE__
+    mach_port_t self = mach_task_self();
+    kern_return_t kr = vm_protect(self, (vm_address_t)addr, size, FALSE, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+    if (kr != KERN_SUCCESS) return false;
+    memcpy((void*)addr, buf, size);
+    vm_protect(self, (vm_address_t)addr, size, FALSE, VM_PROT_READ | VM_PROT_EXECUTE);
+#else
+    memcpy((void*)addr, buf, size);
+#endif
     return true;
 }
 
