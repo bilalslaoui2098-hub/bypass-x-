@@ -68,7 +68,7 @@ int FUNC_TELEKILL(void *instance) {
 }
 bool func_telekill = false;
 bool telekillState = false;
-UIWindow *mainWindow;
+UIWindow *mainWindow»
 UIButton *menuView;
 @interface ImGuiDrawView () <MTKViewDelegate>
 @property (nonatomic, strong) id <MTLDevice> device;
@@ -177,8 +177,6 @@ bool antiban(void* instance) {
     [saveSetting setInteger:Vars.aimMode forKey:@"aimMode"];
     [saveSetting setBool:Vars.AimFov forKey:@"AimFov"];
 
-    [saveSetting setBool:Vars.isGuestReset forKey:@"isGuestReset"];
-
     [saveSetting synchronize];
 }
 
@@ -210,6 +208,6 @@ bool antiban(void* instance) {
     Vars.AimHitbox = [saveSetting integerForKey:@"AimHitbox"];
     Vars.aimMode = [saveSetting integerForKey:@"aimMode"];
     Vars.AimFov = [saveSetting boolForKey:@"AimFov"];
-
-    Vars.isGuestReset = [saveSetting boolForKey:@"isGuestReset"];
 }
+
+@end
