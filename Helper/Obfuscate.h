@@ -19,6 +19,10 @@ static inline void obfuscate_init(void) {
 /* Compile-time XOR string - uses compile-time key (original behavior) */
 #define ENCRYPT(str) (XorStr<sizeof(str), 0x55>(str).decrypt())
 
+/* Parse an obfuscated hex offset string into a number */
+#define ENCRYPTOFFSET(Str) strtoull(ENCRYPT(Str), NULL, 0)
+#define oxo(Str) ENCRYPTOFFSET(Str)
+
 /* XOR string class with compile-time key */
 template <size_t N, uint8_t KEY>
 struct XorStr {

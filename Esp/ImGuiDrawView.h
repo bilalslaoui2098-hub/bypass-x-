@@ -46,8 +46,7 @@ typedef struct {
 
 } VarsStruct;
 
-// Global instance
-static VarsStruct Vars;
+// The global Vars instance is defined in Helper/Hooks.h.
 
 @interface ImGuiDrawView : UIViewController
 

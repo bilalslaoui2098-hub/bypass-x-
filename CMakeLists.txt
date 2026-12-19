@@ -88,6 +88,12 @@ target_link_libraries(bypass-x
     ${FRAMEWORKS}
 )
 
+# Make sure the Objective-C++ sources are compiled as C++17 (std::clamp).
+target_compile_options(bypass-x PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:-std=c++17>"
+    "$<$<COMPILE_LANGUAGE:OBJCXX>:-std=c++17>"
+)
+
 # Hooking symbols (MSHookFunction, etc.) are provided by the loader at
 # runtime, so allow them to stay unresolved at link time. Also disable
 # code signing: this is a plain dylib, not an app bundle.
