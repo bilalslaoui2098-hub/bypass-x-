@@ -5,8 +5,8 @@
 #import <unistd.h>
 #import <sys/resource.h>
 #import <spawn.h>
-#import <spawn.h>
-#import <spawn.h>
+
+@implementation JailbreakDetection
 
 + (BOOL)isJailbroken {
     // Method 1: Check for sandbox restrictions via task_for_pid
@@ -141,3 +141,4 @@
 
     return NO;
 }
+@end
