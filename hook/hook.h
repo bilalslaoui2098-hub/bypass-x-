@@ -1,19 +1,21 @@
 #ifndef hook_h
 #define hook_h
 
-#include <stdbool.h>
-#include <stdint.h>
+#define MAX_HOOKS 32
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+typedef struct {
+    uintptr_t address;
+    uintptr_t function;
+    uint8_t  original_bytes[16];
+    uint8_t  hook_bytes[16];
+    int      original_size;
+    bool     is_hooked;
+} hook_t;
 
-bool hook(void *address[], void *function[], int count);
-bool unhook(void *address);
-
-#ifdef __cplusplus
-}
-#endif
+extern bool hook(void *address[], void *function[], int count);
+extern bool unhook(void *address);
+extern bool hook_init(void);
+extern bool hook_is_hooked(void *address);
+extern void* get_original_function(void *address);
 
 #endif /* hook_h */
-

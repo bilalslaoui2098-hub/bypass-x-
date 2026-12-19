@@ -18,21 +18,21 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = DARK
 
 DARK_FILES = \
-ImGuiDrawView.mm \
-Esp/ImGuiLoad.m \
-Esp/JHUIViewControllerDecoupler.m \
-Esp/DTTJailbreakDetection.m \
-Esp/FTNotificationIndicator.m \
-Esp/JHDragView.m \
-Esp/JHPP.m \
-Esp/LoadView.mm \
-IMGUI/imgui.cpp \
-IMGUI/imgui_draw.cpp \
-IMGUI/imgui_tables.cpp \
-IMGUI/imgui_widgets.cpp \
-IMGUI/imgui_impl_metal.mm \
-hook/hook.c \
-hook/mach_excServer.c
+    ImGuiDrawView.mm \
+    Esp/ImGuiLoad.m \
+    Esp/JHUIViewControllerDecoupler.m \
+    Esp/DTTJailbreakDetection.m \
+    Esp/FTNotificationIndicator.m \
+    Esp/JHDragView.m \
+    Esp/JHPP.m \
+    Esp/LoadView.mm \
+    IMGUI/imgui.cpp \
+    IMGUI/imgui_draw.cpp \
+    IMGUI/imgui_tables.cpp \
+    IMGUI/imgui_widgets.cpp \
+    IMGUI/imgui_impl_metal.mm \
+    hook/hook.c \
+    hook/mach_excServer.c
 
 DARK_CFLAGS = -fobjc-arc \
 -Wall \
@@ -62,7 +62,6 @@ GameController \
 Metal \
 MetalKit
 
-
-DARK_LDFLAGS += JRMemory.framework/JRMemory
+DARK_LDFLAGS += -L$(THEOS)/lib -lJRMemory
 
 include $(THEOS)/makefiles/tweak.mk

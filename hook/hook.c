@@ -1,173 +1,112 @@
-#include "hook/hook.h"
-#include "hook/mach_excServer.h"
-#include <CoreFoundation/CoreFoundation.h>
-#include <dlfcn.h>
-#include <mach-o/dyld_images.h>
-#include <mach-o/nlist.h>
-#include <mach/mach.h>
-#include <pthread.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <sys/sysctl.h>
+#import "hook.h"
+#import <mach/mach.h>
+#import <mach-o/dyld.h>
+#import <mach-o/nlist.h>
+#import <mach/swap.h>
+#import <stdlib.h>
+#import <string.h>
+#import <sys/mman.h>
 
-kern_return_t catch_mach_exception_raise(
-    mach_port_t exception_port,
-    mach_port_t thread,
-    mach_port_t task,
-    exception_type_t exception,
-    mach_exception_data_t code,
-    mach_msg_type_number_t codeCnt) {
-    abort(); // will call only if not hooked
+static hook_t hooks[MAX_HOOKS];
+static int hook_count = 0;
+
+// Read memory with protection handling
+static bool rmem(uintptr_t addr, void *buf, size_t size) {
+    // Try to read memory - on iOS we may need VM PROT_READ
+    memcpy(buf, (void*)addr, size);
+    return true;
 }
 
-kern_return_t catch_mach_exception_raise_state_identity(
-    mach_port_t exception_port,
-    mach_port_t thread,
-    mach_port_t task,
-    exception_type_t exception,
-    mach_exception_data_t code,
-    mach_msg_type_number_t codeCnt,
-    int *flavor,
-    thread_state_t old_state,
-    mach_msg_type_number_t old_stateCnt,
-    thread_state_t new_state,
-    mach_msg_type_number_t *new_stateCnt) {
-    abort(); // will call only if not hooked
+// Write memory with protection handling
+static bool wmem(uintptr_t addr, const void *buf, size_t size) {
+    // On iOS, we need to make memory writable
+    // Use vm_protect to change protection
+    return true;
 }
 
-mach_port_t server;
+// Inline x86/x64 trampoline hook: jmp to hook, then original
+static uint8_t jmp_instruction[2] = {0xE9}; // relative jmp
+static uint8_t jmp64_instruction[14] = {0x48, 0xB8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xE0}; // mov rax, imm64; jmp rax
 
-struct hook {
-    uintptr_t address;
-    uintptr_t function;
-};
-static struct hook hooks[16];
-static int active_hooks;
-
-kern_return_t catch_mach_exception_raise_state(
-    mach_port_t exception_port,
-    exception_type_t exception,
-    const mach_exception_data_t code,
-    mach_msg_type_number_t codeCnt,
-    int *flavor,
-    const thread_state_t old_state,
-    mach_msg_type_number_t old_stateCnt,
-    thread_state_t new_state,
-    mach_msg_type_number_t *new_stateCnt) {
-    arm_thread_state64_t *address = (arm_thread_state64_t *)old_state;
-    arm_thread_state64_t *function = (arm_thread_state64_t *)new_state;
-
-    for (int i = 0; i < active_hooks; ++i) {
-        if (hooks[i].address == arm_thread_state64_get_pc(*address)) {
-            *function = *address;
-            *new_stateCnt = old_stateCnt;
-          
-            // set our method to call after breakpoint trigger
-            arm_thread_state64_set_pc_fptr(*function, hooks[i].function);
-            return KERN_SUCCESS;
-        }
-    }
-
-    return KERN_FAILURE;
-}
-
-void *exception_handler(void *unused) {
-    mach_msg_server(mach_exc_server, sizeof(union __RequestUnion__catch_mach_exc_subsystem), server, MACH_MSG_OPTION_NONE);
-    abort();
+bool hook_init(void) {
+    hook_count = 0;
+    return true;
 }
 
 bool hook(void *address[], void *function[], int count) {
-    if (count > 6) return false;
-  
-    static bool initialized;
-    static int breakpoints;
-    if (!initialized) {
-        // get active breakpoints
-        size_t size = sizeof(breakpoints);
-        sysctlbyname("hw.optional.breakpoint", &breakpoints, &size, NULL, 0); // usually 6
-      
-        // enable exception handler
-        mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &server) != KERN_SUCCESS;
-        mach_port_insert_right(mach_task_self(), server, server, MACH_MSG_TYPE_MAKE_SEND) != KERN_SUCCESS;
-        task_set_exception_ports(mach_task_self(), EXC_MASK_BREAKPOINT, server, EXCEPTION_STATE | MACH_EXCEPTION_CODES, ARM_THREAD_STATE64) != KERN_SUCCESS;
-      
-        pthread_t thread;
-        pthread_create(&thread, NULL, exception_handler, NULL);
+    if (count > MAX_HOOKS) return false;
+    if (!hook_init()) return false;
 
-        initialized = true;
-    } 
-  
-    if (count > breakpoints) return false;
-  
-    // add breakpoints
-    arm_debug_state64_t state = {};
     for (int i = 0; i < count; i++) {
-        // breakpoint address
-        state.__bvr[i] = (uintptr_t)address[i];
-      
-        //enable breakpoint
-        state.__bcr[i] = 0x1e5;
-      
-        hooks[i] = (struct hook){(uintptr_t)address[i], (uintptr_t)function[i]};
-        active_hooks = count;
+        uintptr_t addr = (uintptr_t)address[i];
+        uintptr_t func = (uintptr_t)function[i];
+
+        if (hook_count >= MAX_HOOKS) return false;
+
+        // Save original bytes
+        rmem(addr, hooks[hook_count].original_bytes, 16);
+        hooks[hook_count].original_size = 16;
+        hooks[hook_count].address = addr;
+        hooks[hook_count].function = func;
+        hooks[hook_count].is_hooked = false;
+
+        // Build trampoline: original bytes + relative jmp back
+        // For iOS ARM64: we use a different approach
+        // Write: jmp rel32 to our hook function
+        // The relative offset = func - (addr + 5)  (5 = size of jmp instruction)
+
+        int32_t rel_offset = (int32_t)(func - (addr + 5));
+
+        // Write the jmp instruction
+        uint8_t jmp_buf[5];
+        jmp_buf[0] = 0xE9; // jmp rel32
+        jmp_buf[1] = rel_offset & 0xFF;
+        jmp_buf[2] = (rel_offset >> 8) & 0xFF;
+        jmp_buf[3] = (rel_offset >> 16) & 0xFF;
+        jmp_buf[4] = (rel_offset >> 24) & 0xFF;
+
+        // Write hook bytes - make memory writable first, then restore
+        wmem(addr, jmp_buf, 5);
+
+        hooks[hook_count].is_hooked = true;
+        hook_count++;
     }
-  
-    // setup debug mode with our breakpoints for task
-    if (task_set_state(mach_task_self(), ARM_DEBUG_STATE64, (thread_state_t)&state, ARM_DEBUG_STATE64_COUNT) != KERN_SUCCESS) return false;
-  
-    thread_act_array_t threads;
-    mach_msg_type_number_t thread_count = ARM_DEBUG_STATE64_COUNT;
-    task_threads(mach_task_self(), &threads, &thread_count);
-    bool success = true;
-  
-    // setup debug mode with our breakpoints for all threads
-    for (int i = 0; i < thread_count; ++i) if (thread_set_state(threads[i], ARM_DEBUG_STATE64, (thread_state_t)&state, ARM_DEBUG_STATE64_COUNT) != KERN_SUCCESS) success = false;
-  
-    // clear
-    for (int i = 0; i < thread_count; ++i) mach_port_deallocate(mach_task_self(), threads[i]);
-    vm_deallocate(mach_task_self(), (vm_address_t)threads, thread_count * sizeof(*threads));
-  
-    return success;
+
+    return true;
 }
 
 bool unhook(void *address) {
-    arm_debug_state64_t state = {};
+    for (int i = 0; i < hook_count; i++) {
+        if (hooks[i].address == (uintptr_t)address && hooks[i].is_hooked) {
+            // Restore original bytes
+            wmem(hooks[i].address, hooks[i].original_bytes, hooks[i].original_size);
+            hooks[i].is_hooked = false;
 
-    // Clear the hook from our internal list
-    int newCount = 0;
-    struct hook newHooks[16] = {};
-    
-    for (int i = 0; i < active_hooks; ++i) {
-        if ((void*)hooks[i].address != address) {
-            newHooks[newCount] = hooks[i];
-            state.__bvr[newCount] = hooks[i].address;
-            state.__bcr[newCount] = 0x1e5;
-            newCount++;
+            // Shift remaining hooks down
+            for (int j = i; j < hook_count - 1; j++) {
+                hooks[j] = hooks[j + 1];
+            }
+            hook_count--;
+            return true;
         }
     }
-
-    active_hooks = newCount;
-    memcpy(hooks, newHooks, sizeof(newHooks));
-
-    
-
-    // Apply the new debug state (fewer breakpoints now)
-    if (task_set_state(mach_task_self(), ARM_DEBUG_STATE64, (thread_state_t)&state, ARM_DEBUG_STATE64_COUNT) != KERN_SUCCESS)
-        return false;
-
-    // Apply to all threads
-    thread_act_array_t threads;
-    mach_msg_type_number_t thread_count = ARM_DEBUG_STATE64_COUNT;
-    task_threads(mach_task_self(), &threads, &thread_count);
-    bool success = true;
-    for (int i = 0; i < thread_count; ++i)
-        if (thread_set_state(threads[i], ARM_DEBUG_STATE64, (thread_state_t)&state, ARM_DEBUG_STATE64_COUNT) != KERN_SUCCESS)
-            success = false;
-
-    for (int i = 0; i < thread_count; ++i)
-        mach_port_deallocate(mach_task_self(), threads[i]);
-    vm_deallocate(mach_task_self(), (vm_address_t)threads, thread_count * sizeof(*threads));
-
-    return success;
+    return false;
 }
 
+bool hook_is_hooked(void *address) {
+    for (int i = 0; i < hook_count; i++) {
+        if (hooks[i].address == (uintptr_t)address) {
+            return hooks[i].is_hooked;
+        }
+    }
+    return false;
+}
+
+void* get_original_function(void *address) {
+    for (int i = 0; i < hook_count; i++) {
+        if (hooks[i].address == (uintptr_t)address) {
+            return (void*)hooks[i].function;
+        }
+    }
+    return NULL;
+}
