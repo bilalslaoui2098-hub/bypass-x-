@@ -68,7 +68,7 @@ int FUNC_TELEKILL(void *instance) {
 }
 bool func_telekill = false;
 bool telekillState = false;
-UIWindow *mainWindow»
+UIWindow *mainWindow;
 UIButton *menuView;
 @interface ImGuiDrawView () <MTKViewDelegate>
 @property (nonatomic, strong) id <MTLDevice> device;
