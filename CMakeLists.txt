@@ -83,9 +83,16 @@ set(JRMEMORY_LIBRARY "${JRMEMORY_FRAMEWORK}/JRMemory")
 # ── Target ───────────────────────────────────────────────────
 add_library(bypass-x SHARED ${SRC_FILES})
 
+# The Makefiles generator maps bare names to -l<name>, which fails for
+# Apple frameworks. Pass them as -framework <name> link flags instead.
+set(FRAMEWORK_FLAGS)
+foreach(fw ${FRAMEWORKS})
+    list(APPEND FRAMEWORK_FLAGS "-framework ${fw}")
+endforeach()
+
 target_link_libraries(bypass-x
     "${JRMEMORY_LIBRARY}"
-    ${FRAMEWORKS}
+    ${FRAMEWORK_FLAGS}
 )
 
 # Make sure the Objective-C++ sources are compiled as C++17 (std::clamp).
