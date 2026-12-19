@@ -25,7 +25,7 @@ jobs:
       - name: Show Xcode version
         run: |
           xcodebuild -version
-          sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+          sdk_path=$(xcrun --sdk iphoneos --show-sdk-path)
           echo "SDK: $sdk_path"
 
       - name: Verify JRMemory framework
@@ -36,13 +36,18 @@ jobs:
           fi
           ls -la JRMemory.framework/
 
+      - name: Test build configuration
+        run: |
+          bash tests/test_ios_build_config.sh
+
       - name: Configure CMake
         run: |
           cmake -S . -B build \
-            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET="13.0" \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES="arm64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="15.0" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)"
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
 
       - name: Build bypass-x
         run: |
