@@ -44,4 +44,10 @@ if grep -q 'macosx' "$WORKFLOW_FILE"; then fail "workflow still references the m
 grep -q -- '--sdk iphoneos' "$BUILD_SCRIPT" || fail "build script does not select the iphoneos SDK"
 if grep -q 'macosx' "$BUILD_SCRIPT"; then fail "build script still references the macosx SDK"; fi
 
+# JailbreakDetection.m uses UIKit, dyld and objc runtime functions.
+JB_FILE="$ROOT/Esp/JailbreakDetection.m"
+for header in '<UIKit/UIKit.h>' '<objc/runtime.h>' '<mach-o/dyld.h>' '<string.h>'; do
+    grep -qF "#import $header" "$JB_FILE" || fail "JailbreakDetection.m does not import $header"
+done
+
 echo "PASS: build config targets iOS with UIKit"

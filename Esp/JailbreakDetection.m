@@ -1,10 +1,14 @@
 #import "JailbreakDetection.h"
+#import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 #import <mach/mach.h>
 #import <mach/vm_prot.h>
 #import <mach/vm_page_size.h>
+#import <mach-o/dyld.h>
 #import <unistd.h>
 #import <sys/resource.h>
 #import <spawn.h>
+#import <string.h>
 
 @implementation JailbreakDetection
 
